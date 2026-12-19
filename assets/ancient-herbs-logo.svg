@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 580" font-family="'Fraunces', Georgia, 'Times New Roman', serif">
+  <!-- ============ Panel 1: primary horizontal lockup (on ivory) ============ -->
+  <rect x="20" y="20" width="600" height="190" rx="18" fill="#f4f2ea" stroke="#e4e0d2"/>
+  <g transform="translate(79.6,64.6) scale(2.1)">
+    <circle cx="24" cy="24" r="22" fill="none" stroke="#b58f45" stroke-width="1.4"/>
+    <circle cx="24" cy="24" r="18" fill="none" stroke="#b58f45" stroke-width=".7" opacity=".55"/>
+    <g fill="#123d28">
+      <path d="M24 30c4 0 8-2 9-6-4 1-7.5 3-9 5z"/>
+      <path d="M24 30c-4 0-8-2-9-6 4 1 7.5 3 9 5z"/>
+      <path d="M24 25c4 0 8-2 9-6-4 1-7.5 3-9 5z"/>
+      <path d="M24 25c-4 0-8-2-9-6 4 1 7.5 3 9 5z"/>
+      <path d="M24 20c3 0 6-1.5 7-5-3.5 .8-6 2.5-7 4.5z"/>
+      <path d="M24 20c-3 0-6-1.5-7-5 3.5 .8 6 2.5 7 4.5z"/>
+    </g>
+    <path d="M24 34V15" stroke="#123d28" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="24" cy="12.5" r="2.4" fill="#b58f45"/>
+  </g>
+  <text x="214" y="116" font-size="50" font-weight="500" letter-spacing="7" fill="#17251c">ANCIENT HERBS</text>
+  <line x1="215" y1="136" x2="600" y2="136" stroke="#b58f45" stroke-width="1.2"/>
+  <text x="217" y="162" font-size="13.5" letter-spacing="5" fill="#6a7268" font-family="'Inter', system-ui, sans-serif">BOTANICAL APOTHECARY · EST. 1894</text>
+
+  <!-- ============ Panel 2: emblem / reversed (on emerald) ============ -->
+  <rect x="20" y="230" width="290" height="320" rx="18" fill="#123d28"/>
+  <g transform="translate(93,298) scale(3)">
+    <circle cx="24" cy="24" r="22" fill="none" stroke="#d8b878" stroke-width="1.2"/>
+    <circle cx="24" cy="24" r="18" fill="none" stroke="#d8b878" stroke-width=".6" opacity=".5"/>
+    <g fill="#f4f2ea">
+      <path d="M24 30c4 0 8-2 9-6-4 1-7.5 3-9 5z"/>
+      <path d="M24 30c-4 0-8-2-9-6 4 1 7.5 3 9 5z"/>
+      <path d="M24 25c4 0 8-2 9-6-4 1-7.5 3-9 5z"/>
+      <path d="M24 25c-4 0-8-2-9-6 4 1 7.5 3 9 5z"/>
+      <path d="M24 20c3 0 6-1.5 7-5-3.5 .8-6 2.5-7 4.5z"/>
+      <path d="M24 20c-3 0-6-1.5-7-5 3.5 .8 6 2.5 7 4.5z"/>
+    </g>
+    <path d="M24 34V15" stroke="#f4f2ea" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="24" cy="12.5" r="2.4" fill="#d8b878"/>
+  </g>
+  <text x="165" y="500" text-anchor="middle" font-size="19" font-weight="500" letter-spacing="4" fill="#f4f2ea">ANCIENT HERBS</text>
+  <text x="165" y="522" text-anchor="middle" font-size="10" letter-spacing="4" fill="#d8b878" font-family="'Inter', system-ui, sans-serif">BOTANICAL APOTHECARY</text>
+
+  <!-- ============ Panel 3: stacked lockup (on ivory) ============ -->
+  <rect x="330" y="230" width="290" height="320" rx="18" fill="#f4f2ea" stroke="#e4e0d2"/>
+  <g transform="translate(417.4,272.4) scale(2.4)">
+    <circle cx="24" cy="24" r="22" fill="none" stroke="#b58f45" stroke-width="1.3"/>
+    <circle cx="24" cy="24" r="18" fill="none" stroke="#b58f45" stroke-width=".7" opacity=".55"/>
+    <g fill="#123d28">
+      <path d="M24 30c4 0 8-2 9-6-4 1-7.5 3-9 5z"/>
+      <path d="M24 30c-4 0-8-2-9-6 4 1 7.5 3 9 5z"/>
+      <path d="M24 25c4 0 8-2 9-6-4 1-7.5 3-9 5z"/>
+      <path d="M24 25c-4 0-8-2-9-6 4 1 7.5 3 9 5z"/>
+      <path d="M24 20c3 0 6-1.5 7-5-3.5 .8-6 2.5-7 4.5z"/>
+      <path d="M24 20c-3 0-6-1.5-7-5 3.5 .8 6 2.5 7 4.5z"/>
+    </g>
+    <path d="M24 34V15" stroke="#123d28" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="24" cy="12.5" r="2.4" fill="#b58f45"/>
+  </g>
+  <text x="475" y="450" text-anchor="middle" font-size="26" font-weight="500" letter-spacing="5" fill="#17251c">ANCIENT HERBS</text>
+  <line x1="405" y1="470" x2="545" y2="470" stroke="#b58f45" stroke-width="1"/>
+  <text x="475" y="492" text-anchor="middle" font-size="11" letter-spacing="4" fill="#6a7268" font-family="'Inter', system-ui, sans-serif">BOTANICAL APOTHECARY</text>
+</svg>
