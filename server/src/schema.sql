@@ -1,0 +1,64 @@
+-- Ancient Herbs schema. Safe to run repeatedly.
+
+CREATE TABLE IF NOT EXISTS products (
+  id            TEXT PRIMARY KEY,
+  name          TEXT NOT NULL,
+  latin         TEXT NOT NULL DEFAULT '',
+  category      TEXT NOT NULL,
+  description   TEXT NOT NULL DEFAULT '',
+  unit          TEXT NOT NULL DEFAULT 'unit',
+  price         INTEGER NOT NULL CHECK (price >= 0),        -- rupees
+  stock         INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+  reorder_point INTEGER NOT NULL DEFAULT 10,
+  active        BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id               TEXT PRIMARY KEY,                         -- e.g. AH-10427
+  customer_name    TEXT NOT NULL,
+  phone            TEXT NOT NULL,
+  email            TEXT NOT NULL DEFAULT '',
+  address          TEXT NOT NULL,
+  city             TEXT NOT NULL,
+  pin              TEXT NOT NULL,
+  subtotal         INTEGER NOT NULL,
+  shipping         INTEGER NOT NULL,
+  total            INTEGER NOT NULL,
+  status           INTEGER NOT NULL DEFAULT 0,               -- index into STATUSES
+  payment_status   TEXT NOT NULL DEFAULT 'pending',
+  payment_ref      TEXT NOT NULL DEFAULT '',
+  payment_provider TEXT NOT NULL DEFAULT 'mock',
+  eta              TIMESTAMPTZ,
+  placed_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id         BIGSERIAL PRIMARY KEY,
+  order_id   TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  product_id TEXT,
+  name       TEXT NOT NULL,
+  unit       TEXT NOT NULL,
+  qty        INTEGER NOT NULL,
+  price      INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS order_events (
+  id       BIGSERIAL PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  status   INTEGER NOT NULL,
+  at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id         BIGSERIAL PRIMARY KEY,
+  type       TEXT NOT NULL,              -- order | ship | stock | cart | system
+  text       TEXT NOT NULL,
+  order_id   TEXT,
+  read       BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_events_order ON order_events(order_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications(created_at DESC);

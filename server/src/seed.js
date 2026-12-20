@@ -1,0 +1,66 @@
+import "dotenv/config";
+import crypto from "node:crypto";
+import { pool, query, waitForDb, migrate } from "./db.js";
+
+const P = (name, latin, category, price, unit, stock, reorder, description) => ({
+  id: crypto.randomUUID().slice(0, 8),
+  name, latin, category, price, unit, stock, reorder_point: reorder, description,
+});
+
+export const SEED_PRODUCTS = [
+  P("Manjistha Root Powder", "Rubia cordifolia", "Raw Herbs", 460, "100g", 72, 15, "Prized brightening root for uneven tone and clarifying masks."),
+  P("Bhringraj Powder", "Eclipta alba", "Raw Herbs", 390, "100g", 8, 15, "The 'king of hair' — milled leaf for strengthening scalp blends."),
+  P("Brahmi Powder", "Bacopa monnieri", "Raw Herbs", 410, "100g", 54, 15, "Cooling herb traditionally infused into hair and scalp oils."),
+  P("Amla Fruit Powder", "Emblica officinalis", "Raw Herbs", 330, "100g", 120, 20, "Vitamin-rich fruit for shine-boosting rinses and henna blends."),
+  P("Licorice Root Powder", "Glycyrrhiza glabra", "Skincare", 520, "100g", 40, 12, "Mulethi — soothing, tone-evening root for serums and masks."),
+  P("Rose Petal Powder", "Rosa damascena", "Skincare", 580, "50g", 9, 10, "Finely milled Damask petals for calming, fragrant face packs."),
+  P("Kaolin Clay, White", "Kaolinite", "Skincare", 240, "200g", 200, 30, "Gentlest cosmetic clay — the base of masks for sensitive skin."),
+  P("Rhassoul Clay", "Moroccan lava clay", "Skincare", 420, "200g", 4, 20, "Mineral-rich clay that cleanses without stripping; hair & skin."),
+  P("Sandalwood Powder", "Santalum album", "Skincare", 1250, "50g", 26, 8, "Chandan — cooling, aromatic wood for luxe brightening packs."),
+  P("Hibiscus Petal Powder", "Hibiscus rosa-sinensis", "Haircare", 300, "100g", 63, 15, "Natural conditioner that adds slip and body to hair masks."),
+  P("Shikakai Powder", "Acacia concinna", "Haircare", 280, "100g", 88, 20, "Mild foaming cleanser for traditional sulphate-free hair wash."),
+  P("Reetha / Soapnut Powder", "Sapindus mukorossi", "Haircare", 260, "100g", 15, 20, "Saponin-rich wash base; pairs with shikakai and amla."),
+  P("Fenugreek Seed Powder", "Trigonella foenum", "Haircare", 220, "100g", 47, 15, "Methi — mucilaginous seed for anti-dandruff and growth masks."),
+  P("Kumkumadi Oil Base", "Saffron formulation", "Formulations", 1480, "30ml", 22, 8, "Classic saffron-infused facial oil base, ready to bottle."),
+  P("Bhringraj Hair Oil", "Infused oil", "Formulations", 640, "100ml", 33, 10, "Sesame-base oil slow-infused with bhringraj and amla."),
+  P("Bakuchiol Extract 10%", "Psoralea corylifolia", "Formulations", 1890, "15ml", 6, 8, "Babchi-derived retinol alternative for actives and serums."),
+  P("Tamanu Oil, Cold-Pressed", "Calophyllum inophyllum", "Formulations", 720, "50ml", 41, 10, "Deep green repairing oil for scar, blemish and barrier care."),
+  P("Vetiver Hydrosol", "Chrysopogon zizanioides", "Formulations", 380, "100ml", 58, 15, "Earthy cooling floral water for toners and mists."),
+];
+
+export async function seedIfEmpty({ force = false } = {}) {
+  const { rows } = await query("SELECT COUNT(*)::int AS n FROM products");
+  if (rows[0].n > 0 && !force) {
+    console.log(`  catalogue already has ${rows[0].n} products — skipping seed`);
+    return;
+  }
+  if (force) await query("TRUNCATE products RESTART IDENTITY CASCADE");
+
+  for (const p of SEED_PRODUCTS) {
+    await query(
+      `INSERT INTO products (id, name, latin, category, description, unit, price, stock, reorder_point)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [p.id, p.name, p.latin, p.category, p.description, p.unit, p.price, p.stock, p.reorder_point]
+    );
+  }
+  await query(
+    `INSERT INTO notifications (type, text) VALUES ('system', 'Stockroom seeded with ${SEED_PRODUCTS.length} Ancient Herbs materials.')`
+  );
+  console.log(`  seeded ${SEED_PRODUCTS.length} products`);
+}
+
+// Allow running directly:  node src/seed.js [--force]
+const isMain = process.argv[1] && process.argv[1].endsWith("seed.js");
+if (isMain) {
+  const force = process.argv.includes("--force");
+  (async () => {
+    await waitForDb();
+    await migrate();
+    await seedIfEmpty({ force });
+    await pool.end();
+    console.log("Done.");
+  })().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

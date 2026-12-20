@@ -1,0 +1,15 @@
+{
+  "name": "ancient-herbs-ecommerce-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ancient Herbs — full-stack botanical apothecary store (Express + PostgreSQL + static storefront).",
+  "scripts": {
+    "install:all": "npm --prefix server install",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d",
+    "dev": "npm --prefix server run dev",
+    "start": "npm --prefix server start",
+    "seed": "npm --prefix server run seed"
+  }
+}

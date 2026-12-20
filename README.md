@@ -1,59 +1,117 @@
 # Ancient Herbs
 
-A premium **botanical apothecary storefront** for skincare & haircare raw materials —
+A full-stack **botanical apothecary store** for skincare & haircare raw materials —
 single-origin herbs and powders, cold-pressed oils, clays, and ready-to-bottle
-formulation bases. Built as a single, self-contained web page in deep emerald and gold.
+formulation bases. Premium emerald-and-gold storefront backed by a real API and a
+PostgreSQL database, with back-office inventory and order management.
 
-> Demo storefront — no real payment is taken, and all data is stored locally in the
-> visitor's own browser.
+> Demo store — the checkout runs on a **mock** payment provider, so no real money is
+> taken. Stripe/Razorpay integration points are stubbed and ready to wire up.
 
 ## Features
 
-- **Storefront** — product catalogue with category filters and live search, stock
-  status badges, and add-to-cart.
-- **Cart & checkout** — slide-in basket with quantity controls, a free-shipping
-  threshold, and a validated checkout that issues an order ID.
-- **Delivery tracking** — every order gets a 5-stage fulfilment timeline
-  (Placed → Packed → Shipped → Out for delivery → Delivered).
-- **Notifications** — a bell feed plus toast messages for cart adds, new orders,
-  shipping updates, and low-stock alerts.
-- **Back office (inventory management)** — an admin area with an overview dashboard,
-  an inventory table (edit stock, restock, add products — changes show on the
-  storefront instantly), and an order board whose status changes drive the
-  customer's tracking timeline.
-- **Light & dark themes**, responsive down to phone width.
+- **Storefront** — catalogue (loaded from the database) with category filters and
+  live search, stock badges, cart, and a validated checkout.
+- **Delivery tracking** — every order gets an ID (`AH-xxxxx`) and a live 5-stage
+  fulfilment timeline (Placed → Packed → Shipped → Out for delivery → Delivered).
+- **Notifications** — live bell feed + toasts for orders, shipping updates and
+  low-stock alerts, pushed over Server-Sent Events.
+- **Back office (inventory management)** — overview dashboard, an inventory table
+  (edit stock, restock, add products — writes to the database and updates the
+  storefront live) and an order board whose status changes drive the customer's
+  tracking timeline.
+- Checkout decrements stock inside a database transaction with row locks, so items
+  can't be oversold; prices are always taken from the database, never the browser.
 
-## How to view it
+## Stack
 
-It's a single static page with no build step and no dependencies.
+| Layer     | Tech |
+|-----------|------|
+| Frontend  | A single static page (`public/index.html`) — HTML/CSS/vanilla JS |
+| Backend   | Node + Express (ES modules) |
+| Database  | PostgreSQL (via `pg`) |
+| Realtime  | Server-Sent Events |
+| Infra     | Docker Compose (Postgres + Adminer) |
 
-- **Open locally:** download the repo and double-click `index.html`.
-- **Host it free on GitHub Pages:** repository **Settings → Pages → Build and
-  deployment → Deploy from a branch**, choose `main` / `root`, save. Your store
-  goes live at `https://poojarad.github.io/ancient-herbs-ecommerce-site/`.
-
-The only external resource is Google Fonts (Fraunces + Inter); everything else —
-styles, scripts, and the botanical artwork — is inlined in the page.
-
-## Project structure
+The Express server **also serves the storefront**, so it's one process on one port —
+no separate frontend build or dev server.
 
 ```
-index.html                     The entire storefront + back office (HTML/CSS/JS)
-assets/ancient-herbs-logo.svg  Premium logo sheet (primary, emblem, stacked)
-README.md
+public/
+  index.html                   Storefront + back office (served by the API)
+  assets/ancient-herbs-logo.svg
+server/
+  src/
+    index.js                   App bootstrap: migrate + seed, serve /api and public/
+    schema.sql  seed.js  db.js
+    events.js  payment.js  notify.js  constants.js
+    routes/    products.js  orders.js  checkout.js  meta.js
+docker-compose.yml             Postgres + Adminer
+package.json                   Root scripts (db:up, dev, start, …)
 ```
 
-## Data & persistence
+## Prerequisites
 
-Products, cart, orders, and notifications are kept in the browser's `localStorage`,
-so they persist on the same device/browser but are not shared between visitors or
-sent anywhere. This makes it a complete, self-contained demo. To run a real store
-you would add a backend (database + payments + courier tracking); the UI here is a
-ready starting point for that.
+- **Node.js 18.11+**
+- **Docker** (for the PostgreSQL database)
 
-## Branding
+## Run it locally
 
-Deep emerald (`#123d28`) with a champagne-gold accent (`#c6a15b`), set in Fraunces
-(display) and Inter (text). The logo sheet in `assets/` includes a primary lockup,
-a gold-on-emerald emblem for dark backgrounds, and a stacked version for square
-spaces.
+```bash
+# 1. install backend dependencies
+npm run install:all
+
+# 2. start PostgreSQL (and Adminer) in Docker
+npm run db:up
+
+# 3. create the server env file (defaults match docker-compose)
+cp server/.env.example server/.env
+
+# 4. start the store + API (migrates and seeds the catalogue on first run)
+npm start
+```
+
+Then open **http://localhost:4000** — the storefront, the API, and the back office
+all run from there.
+
+- **Adminer (database UI):** http://localhost:8080 — system `PostgreSQL`, server `db`,
+  username / password / database all `ancientherbs`.
+- `npm run dev` runs the same thing with auto-reload on file changes.
+- `npm run db:reset` wipes the database volume and starts fresh.
+
+## Try the full flow
+
+1. Add a few materials to the basket and check out (any name, a 7+ digit phone, a
+   5–6 digit PIN). You'll get an order ID.
+2. Paste that ID into **Track order** to see the live delivery timeline.
+3. Open **Back office → Orders** and hit **Advance ➜** — the tracking view and the
+   notification bell update live.
+4. **Back office → Inventory**: edit a stock number or hit **+25**; the storefront
+   reflects it instantly, and crossing the reorder point fires a low-stock alert.
+
+## Payments
+
+The order flow works with no keys using the `mock` provider. To wire up a real
+gateway, set `PAYMENT_PROVIDER=stripe` (or `razorpay`) in `server/.env`, add the
+keys, and fill in the SDK call marked in `server/src/payment.js`.
+
+## API reference (brief)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET   | `/api/products?category=&q=` | List / filter / search products |
+| POST  | `/api/products` | Add a product (back office) |
+| PATCH | `/api/products/:id` | Update stock / price / reorder point |
+| POST  | `/api/products/:id/restock` | Add stock (`{ amount }`) |
+| POST  | `/api/checkout` | Place an order (validates stock, decrements, charges) |
+| GET   | `/api/orders` · `/api/orders/:id` | Order list / single order + timeline |
+| POST  | `/api/orders/:id/advance` · PATCH `/api/orders/:id/status` | Fulfilment |
+| GET   | `/api/notifications` · POST `/api/notifications/mark-read` | Notifications |
+| GET   | `/api/stats` | Back-office summary |
+| GET   | `/api/events` | SSE stream (live updates) |
+
+## Next steps for production
+
+Authentication for the back office, a courier-tracking integration to advance
+delivery statuses automatically, product image uploads, and a real payment gateway
+(see above). The app is container-friendly and ready to deploy behind a host.

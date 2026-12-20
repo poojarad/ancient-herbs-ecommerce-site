@@ -486,184 +486,165 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
 
 <script>
 "use strict";
-const STORE_KEY="ancient_herbs_v1";
-const money=n=>"₹"+Number(n).toLocaleString("en-IN");
-const uid=()=>Math.random().toString(36).slice(2,9);
-const now=()=>Date.now();
-const STATUSES=["Placed","Packed","Shipped","Out for delivery","Delivered"];
+const API = "/api";
+const money = n => "₹" + Number(n || 0).toLocaleString("en-IN");
+const STATUSES = ["Placed", "Packed", "Shipped", "Out for delivery", "Delivered"];
+const CATS = ["Raw Herbs", "Skincare", "Haircare", "Formulations"];
+const CATCOLOR = { "Raw Herbs": "var(--primary)", "Skincare": "var(--accent)", "Haircare": "#6a8f52", "Formulations": "#4a7c74" };
 
-/* ---- category motifs (inline SVG by category) ---- */
-const CATS=["Raw Herbs","Skincare","Haircare","Formulations"];
-const CATCOLOR={"Raw Herbs":"var(--primary)","Skincare":"var(--accent)","Haircare":"#6a8f52","Formulations":"#4a7c74"};
-function motif(cat){
-  const c=CATCOLOR[cat]||"var(--primary)";
-  if(cat==="Skincare") return `<svg viewBox="0 0 48 48" fill="none"><g stroke="${c}" stroke-width="2"><circle cx="24" cy="24" r="5" fill="${c}"/><path d="M24 19c0-8-5-11-5-11s-3 6 1 11M24 19c0-8 5-11 5-11s3 6-1 11M24 29c0 8-5 11-5 11s-3-6 1-11M24 29c0 8 5 11 5 11s3-6-1-11M19 24c-8 0-11-5-11-5s6-3 11 1M29 24c8 0 11-5 11-5s-6-3-11 1"/></g></svg>`;
-  if(cat==="Haircare") return `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M14 8c0 14-4 20-4 26a4 4 0 0 0 8 0M24 8c0 14-4 20-4 26a4 4 0 0 0 8 0M34 8c0 14-4 20-4 26a4 4 0 0 0 8 0"/></svg>`;
-  if(cat==="Formulations") return `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"><path d="M20 8h8v10l8 16a4 4 0 0 1-3.6 6H15.6A4 4 0 0 1 12 34l8-16V8Z"/><path d="M16.5 26h15" stroke-linecap="round"/><circle cx="22" cy="31" r="1.6" fill="${c}" stroke="none"/><circle cx="27" cy="29" r="1.3" fill="${c}" stroke="none"/></svg>`;
+function motif(cat) {
+  const c = CATCOLOR[cat] || "var(--primary)";
+  if (cat === "Skincare") return `<svg viewBox="0 0 48 48" fill="none"><g stroke="${c}" stroke-width="2"><circle cx="24" cy="24" r="5" fill="${c}"/><path d="M24 19c0-8-5-11-5-11s-3 6 1 11M24 19c0-8 5-11 5-11s3 6-1 11M24 29c0 8-5 11-5 11s-3-6 1-11M24 29c0 8 5 11 5 11s3-6-1-11M19 24c-8 0-11-5-11-5s6-3 11 1M29 24c8 0 11-5 11-5s-6-3-11 1"/></g></svg>`;
+  if (cat === "Haircare") return `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M14 8c0 14-4 20-4 26a4 4 0 0 0 8 0M24 8c0 14-4 20-4 26a4 4 0 0 0 8 0M34 8c0 14-4 20-4 26a4 4 0 0 0 8 0"/></svg>`;
+  if (cat === "Formulations") return `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"><path d="M20 8h8v10l8 16a4 4 0 0 1-3.6 6H15.6A4 4 0 0 1 12 34l8-16V8Z"/><path d="M16.5 26h15" stroke-linecap="round"/><circle cx="22" cy="31" r="1.6" fill="${c}" stroke="none"/><circle cx="27" cy="29" r="1.3" fill="${c}" stroke="none"/></svg>`;
   return `<svg viewBox="0 0 48 48" fill="none"><path d="M24 40c0-12-7-16-14-17 0 11 8 16 14 17Z" fill="${c}" opacity=".9"/><path d="M24 40c0-12 7-16 14-17 0 11-8 16-14 17Z" fill="${c}" opacity=".55"/><path d="M24 40V14" stroke="${c}" stroke-width="2" stroke-linecap="round"/></svg>`;
 }
 
-/* ---- seed catalogue ---- */
-function seedProducts(){
-  const p=(name,latin,cat,price,unit,stock,reorder,desc)=>({id:uid(),name,latin,cat,price,unit,stock,reorder,desc});
-  return [
-    p("Manjistha Root Powder","Rubia cordifolia","Raw Herbs",460,"100g",72,15,"Prized brightening root for uneven tone and clarifying masks."),
-    p("Bhringraj Powder","Eclipta alba","Raw Herbs",390,"100g",8,15,"The 'king of hair' — milled leaf for strengthening scalp blends."),
-    p("Brahmi Powder","Bacopa monnieri","Raw Herbs",410,"100g",54,15,"Cooling herb traditionally infused into hair and scalp oils."),
-    p("Amla Fruit Powder","Emblica officinalis","Raw Herbs",330,"100g",120,20,"Vitamin-rich fruit for shine-boosting rinses and henna blends."),
-    p("Licorice Root Powder","Glycyrrhiza glabra","Skincare",520,"100g",40,12,"Mulethi — soothing, tone-evening root for serums and masks."),
-    p("Rose Petal Powder","Rosa damascena","Skincare",580,"50g",9,10,"Finely milled Damask petals for calming, fragrant face packs."),
-    p("Kaolin Clay, White","Kaolinite","Skincare",240,"200g",200,30,"Gentlest cosmetic clay — the base of masks for sensitive skin."),
-    p("Rhassoul Clay","Moroccan lava clay","Skincare",420,"200g",4,20,"Mineral-rich clay that cleanses without stripping; hair & skin."),
-    p("Sandalwood Powder","Santalum album","Skincare",1250,"50g",26,8,"Chandan — cooling, aromatic wood for luxe brightening packs."),
-    p("Hibiscus Petal Powder","Hibiscus rosa-sinensis","Haircare",300,"100g",63,15,"Natural conditioner that adds slip and body to hair masks."),
-    p("Shikakai Powder","Acacia concinna","Haircare",280,"100g",88,20,"Mild foaming cleanser for traditional sulphate-free hair wash."),
-    p("Reetha / Soapnut Powder","Sapindus mukorossi","Haircare",260,"100g",15,20,"Saponin-rich wash base; pairs with shikakai and amla."),
-    p("Fenugreek Seed Powder","Trigonella foenum","Haircare",220,"100g",47,15,"Methi — mucilaginous seed for anti-dandruff and growth masks."),
-    p("Kumkumadi Oil Base","Saffron formulation","Formulations",1480,"30ml",22,8,"Classic saffron-infused facial oil base, ready to bottle."),
-    p("Bhringraj Hair Oil","Infused oil","Formulations",640,"100ml",33,10,"Sesame-base oil slow-infused with bhringraj and amla."),
-    p("Bakuchiol Extract 10%","Psoralea corylifolia","Formulations",1890,"15ml",6,8,"Babchi-derived retinol alternative for actives and serums."),
-    p("Tamanu Oil, Cold-Pressed","Calophyllum inophyllum","Formulations",720,"50ml",41,10,"Deep green repairing oil for scar, blemish and barrier care."),
-    p("Vetiver Hydrosol","Chrysopogon zizanioides","Formulations",380,"100ml",58,15,"Earthy cooling floral water for toners and mists."),
-  ];
+/* ---- API helper ---- */
+async function apiReq(method, path, body) {
+  const res = await fetch(API + path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
+  return data;
 }
 
-/* ---- state ---- */
-let S;
-function load(){
-  try{const raw=localStorage.getItem(STORE_KEY);if(raw){S=JSON.parse(raw);if(!S.products||!S.products.length)S.products=seedProducts();return;}}catch(e){}
-  S={products:seedProducts(),cart:{},orders:[],notifications:[]};
-  save();
+/* ---- client state (products/notifications cached from API; cart local) ---- */
+const CART_KEY = "ancient_herbs_cart";
+let products = [], notifications = [], adminStats = null, adminOrders = [];
+let activeCat = "All", query = "";
+let cart = loadCart();
+function loadCart() { try { return JSON.parse(localStorage.getItem(CART_KEY)) || {}; } catch (e) { return {}; } }
+function saveCart() { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {} }
+const prod = id => products.find(p => p.id === id);
+
+/* ---- loaders ---- */
+async function loadProducts() { try { products = await apiReq("GET", "/products"); } catch (e) { console.error(e); } renderProducts(); syncCartBadge(); }
+async function loadNotifications() { try { notifications = await apiReq("GET", "/notifications"); } catch (e) { console.error(e); } renderNotif(); }
+async function loadAdmin() {
+  try { [adminStats, adminOrders] = await Promise.all([apiReq("GET", "/stats"), apiReq("GET", "/orders")]); }
+  catch (e) { console.error(e); }
+  renderAdmin();
 }
-function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(S));}catch(e){}}
-const prod=id=>S.products.find(p=>p.id===id);
 
 /* ---- toasts + notifications ---- */
-function toast(msg){
-  const t=document.createElement("div");t.className="toast";
-  t.innerHTML=`<span class="tdot"></span><span>${msg}</span>`;
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = `<span class="tdot"></span><span>${msg}</span>`;
   document.getElementById("toasts").appendChild(t);
-  setTimeout(()=>{t.style.transition="opacity .3s,transform .3s";t.style.opacity="0";t.style.transform="translateY(8px)";setTimeout(()=>t.remove(),300);},3200);
+  setTimeout(() => { t.style.transition = "opacity .3s,transform .3s"; t.style.opacity = "0"; t.style.transform = "translateY(8px)"; setTimeout(() => t.remove(), 300); }, 3200);
 }
-function notify(type,text){
-  S.notifications.unshift({id:uid(),type,text,time:now(),read:false});
-  if(S.notifications.length>40)S.notifications.length=40;
-  save();renderNotif();
-}
-const ICONMAP={order:"◦",ship:"➜",stock:"!",cart:"✓"};
-function timeAgo(ts){const d=(now()-ts)/1000;if(d<60)return"just now";if(d<3600)return Math.floor(d/60)+"m ago";if(d<86400)return Math.floor(d/3600)+"h ago";return Math.floor(d/86400)+"d ago";}
-
-function renderNotif(){
-  const unread=S.notifications.filter(n=>!n.read).length;
-  const dot=document.getElementById("bellDot");
-  dot.hidden=unread===0;dot.textContent=unread;
-  const list=document.getElementById("notifList");
-  if(!S.notifications.length){list.innerHTML=`<div class="empty" style="padding:34px">No notifications yet.</div>`;return;}
-  list.innerHTML=S.notifications.map(n=>`
-    <div class="notif ${n.read?'':'unread'}">
-      <div class="nic ${n.type}">${ICONMAP[n.type]||"•"}</div>
-      <div><p>${n.text}</p><div class="nt">${timeAgo(n.time)}</div></div>
+const ICONMAP = { order: "◦", ship: "➜", stock: "!", cart: "✓", system: "✶" };
+function timeAgo(ts) { const d = (Date.now() - new Date(ts).getTime()) / 1000; if (d < 60) return "just now"; if (d < 3600) return Math.floor(d / 60) + "m ago"; if (d < 86400) return Math.floor(d / 3600) + "h ago"; return Math.floor(d / 86400) + "d ago"; }
+function renderNotif() {
+  const unread = notifications.filter(n => !n.read).length;
+  const dot = document.getElementById("bellDot");
+  dot.hidden = unread === 0; dot.textContent = unread;
+  const list = document.getElementById("notifList");
+  if (!notifications.length) { list.innerHTML = `<div class="empty" style="padding:34px">No notifications yet.</div>`; return; }
+  list.innerHTML = notifications.map(n => `
+    <div class="notif ${n.read ? '' : 'unread'}">
+      <div class="nic ${n.type}">${ICONMAP[n.type] || "•"}</div>
+      <div><p>${n.text}</p><div class="nt">${timeAgo(n.createdAt)}</div></div>
     </div>`).join("");
 }
+async function markAllRead() { notifications.forEach(n => n.read = true); renderNotif(); try { await apiReq("POST", "/notifications/mark-read"); } catch (e) { console.error(e); } }
 
 /* ---- cart ---- */
-function cartCount(){return Object.values(S.cart).reduce((a,b)=>a+b,0);}
-function cartTotal(){return Object.entries(S.cart).reduce((t,[id,q])=>{const p=prod(id);return t+(p?p.price*q:0);},0);}
-function addToCart(id){
-  const p=prod(id);if(!p||p.stock<=0)return;
-  const cur=S.cart[id]||0;
-  if(cur+1>p.stock){toast("Only "+p.stock+" "+p.unit+" left in stock");return;}
-  S.cart[id]=cur+1;save();renderCart();syncBadges();
-  notify("cart",`Added ${p.name} to your basket.`);
-  toast(p.name+" added to basket");
+function cartCount() { return Object.values(cart).reduce((a, b) => a + b, 0); }
+function cartList() { return Object.keys(cart).map(id => ({ p: prod(id), q: cart[id] })).filter(x => x.p); }
+function cartTotal() { return cartList().reduce((t, x) => t + x.p.price * x.q, 0); }
+function addToCart(id) {
+  const p = prod(id); if (!p || p.stock <= 0) return;
+  const cur = cart[id] || 0;
+  if (cur + 1 > p.stock) { toast("Only " + p.stock + " " + p.unit + " left in stock"); return; }
+  cart[id] = cur + 1; saveCart(); renderCart(); syncCartBadge(); toast(p.name + " added to basket");
 }
-function setQty(id,q){
-  const p=prod(id);if(!p)return;
-  if(q<=0){delete S.cart[id];}
-  else if(q>p.stock){S.cart[id]=p.stock;toast("Only "+p.stock+" in stock");}
-  else S.cart[id]=q;
-  save();renderCart();syncBadges();
+function setQty(id, q) {
+  const p = prod(id);
+  if (q <= 0) delete cart[id];
+  else if (p && q > p.stock) { cart[id] = p.stock; toast("Only " + p.stock + " in stock"); }
+  else cart[id] = q;
+  saveCart(); renderCart(); syncCartBadge();
 }
-function syncBadges(){
-  const c=cartCount();const d=document.getElementById("cartDot");
-  d.hidden=c===0;d.textContent=c;
-  renderProducts();
-}
-function renderCart(){
-  const box=document.getElementById("cartItems");const foot=document.getElementById("cartFoot");
-  const ids=Object.keys(S.cart);
-  if(!ids.length){
-    box.innerHTML=`<div class="empty">
+function syncCartBadge() { const c = cartCount(); const d = document.getElementById("cartDot"); d.hidden = c === 0; d.textContent = c; renderProducts(); }
+function renderCart() {
+  const box = document.getElementById("cartItems"), foot = document.getElementById("cartFoot");
+  const items = cartList();
+  if (!items.length) {
+    box.innerHTML = `<div class="empty">
       <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
       <p>Your basket is empty.</p></div>`;
-    foot.innerHTML="";return;
+    foot.innerHTML = ""; return;
   }
-  box.innerHTML=ids.map(id=>{const p=prod(id);const q=S.cart[id];return `
+  box.innerHTML = items.map(({ p, q }) => `
     <div class="citem">
-      <div class="ci-thumb">${motif(p.cat)}</div>
+      <div class="ci-thumb">${motif(p.category)}</div>
       <div class="ci-main">
         <h4>${p.name}</h4><div class="unit">${p.unit} · ${money(p.price)}</div>
         <div class="qty">
-          <button data-dec="${id}" aria-label="Decrease">−</button>
+          <button data-dec="${p.id}" aria-label="Decrease">−</button>
           <span class="tnum">${q}</span>
-          <button data-inc="${id}" aria-label="Increase">+</button>
+          <button data-inc="${p.id}" aria-label="Increase">+</button>
         </div>
       </div>
       <div class="ci-right">
-        <strong class="tnum">${money(p.price*q)}</strong>
-        <button class="linkbtn" data-rm="${id}">Remove</button>
+        <strong class="tnum">${money(p.price * q)}</strong>
+        <button class="linkbtn" data-rm="${p.id}">Remove</button>
       </div>
-    </div>`;}).join("");
-  const sub=cartTotal();const ship=sub>=1500||sub===0?0:79;
-  foot.innerHTML=`
+    </div>`).join("");
+  const sub = cartTotal(); const ship = sub >= 1500 || sub === 0 ? 0 : 79;
+  foot.innerHTML = `
     <div class="row"><span>Subtotal</span><span class="tnum">${money(sub)}</span></div>
-    <div class="row"><span>Shipping ${ship===0?'<span style="color:var(--good)">free</span>':''}</span><span class="tnum">${money(ship)}</span></div>
-    <div class="row total"><span>Total</span><b class="tnum">${money(sub+ship)}</b></div>
-    <button class="btn primary" id="checkoutBtn" style="width:100%">Checkout · ${money(sub+ship)}</button>`;
-  document.getElementById("checkoutBtn").onclick=openCheckout;
+    <div class="row"><span>Shipping ${ship === 0 ? '<span style="color:var(--good)">free</span>' : ''}</span><span class="tnum">${money(ship)}</span></div>
+    <div class="row total"><span>Total</span><b class="tnum">${money(sub + ship)}</b></div>
+    <button class="btn primary" id="checkoutBtn" style="width:100%">Checkout · ${money(sub + ship)}</button>`;
+  document.getElementById("checkoutBtn").onclick = openCheckout;
 }
 
 /* ---- products ---- */
-let activeCat="All";let query="";
-function stockState(p){if(p.stock<=0)return"out";if(p.stock<=p.reorder)return"low";return"in";}
-function renderProducts(){
-  const grid=document.getElementById("productGrid");
-  let list=S.products.filter(p=>(activeCat==="All"||p.cat===activeCat));
-  if(query){const q=query.toLowerCase();list=list.filter(p=>(p.name+" "+p.latin+" "+p.desc+" "+p.cat).toLowerCase().includes(q));}
-  document.getElementById("resultCount").textContent=`${list.length} ${list.length===1?'material':'materials'}${activeCat!=="All"?' in '+activeCat:''}`;
-  if(!list.length){grid.innerHTML=`<div class="empty" style="grid-column:1/-1">No materials match that search.</div>`;return;}
-  grid.innerHTML=list.map(p=>{
-    const st=stockState(p);const inCart=S.cart[p.id]||0;
-    const pill=st==="out"?`<span class="stockpill out">Sold out</span>`:st==="low"?`<span class="stockpill low">Low · ${p.stock}</span>`:`<span class="stockpill in">In stock</span>`;
+function stockState(p) { if (p.stock <= 0) return "out"; if (p.stock <= p.reorderPoint) return "low"; return "in"; }
+function renderProducts() {
+  const grid = document.getElementById("productGrid");
+  let list = products.filter(p => (activeCat === "All" || p.category === activeCat));
+  if (query) { const q = query.toLowerCase(); list = list.filter(p => (p.name + " " + p.latin + " " + p.description + " " + p.category).toLowerCase().includes(q)); }
+  document.getElementById("resultCount").textContent = `${list.length} ${list.length === 1 ? 'material' : 'materials'}${activeCat !== "All" ? ' in ' + activeCat : ''}`;
+  if (!products.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Loading the stockroom…</div>`; return; }
+  if (!list.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1">No materials match that search.</div>`; return; }
+  grid.innerHTML = list.map(p => {
+    const st = stockState(p); const inCart = cart[p.id] || 0;
+    const pill = st === "out" ? `<span class="stockpill out">Sold out</span>` : st === "low" ? `<span class="stockpill low">Low · ${p.stock}</span>` : `<span class="stockpill in">In stock</span>`;
     return `<article class="card">
-      <div class="thumb" style="background:color-mix(in srgb, ${CATCOLOR[p.cat]} 10%, var(--surface-2))">
-        <span class="badge">${p.cat}</span>${pill}${motif(p.cat)}
+      <div class="thumb" style="background:color-mix(in srgb, ${CATCOLOR[p.category]} 10%, var(--surface-2))">
+        <span class="badge">${p.category}</span>${pill}${motif(p.category)}
       </div>
       <div class="body">
         <h3>${p.name}</h3>
         <div class="latin">${p.latin}</div>
-        <p class="desc">${p.desc}</p>
+        <p class="desc">${p.description}</p>
         <div class="foot">
           <div class="price tnum">${money(p.price)} <small>/ ${p.unit}</small></div>
-          <button class="btn ${st==="out"?'ghost':'primary'} small" data-add="${p.id}" ${st==="out"?'disabled':''}>
-            ${st==="out"?'Sold out':inCart?('In basket · '+inCart):'Add'}
+          <button class="btn ${st === "out" ? 'ghost' : 'primary'} small" data-add="${p.id}" ${st === "out" ? 'disabled' : ''}>
+            ${st === "out" ? 'Sold out' : inCart ? ('In basket · ' + inCart) : 'Add'}
           </button>
         </div>
       </div>
     </article>`;
   }).join("");
 }
-function renderFilters(){
-  const f=document.getElementById("filters");
-  const cats=["All",...CATS];
-  f.innerHTML=cats.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===activeCat}">${c}</button>`).join("");
+function renderFilters() {
+  const f = document.getElementById("filters");
+  f.innerHTML = ["All", ...CATS].map(c => `<button class="chip" data-cat="${c}" aria-pressed="${c === activeCat}">${c}</button>`).join("");
 }
 
 /* ---- checkout ---- */
-function openCheckout(){
-  if(!cartCount())return;
-  const sub=cartTotal();const ship=sub>=1500?0:79;
-  document.getElementById("checkoutBody").innerHTML=`
+function openCheckout() {
+  if (!cartCount()) return;
+  const sub = cartTotal(); const ship = sub >= 1500 ? 0 : 79;
+  document.getElementById("checkoutBody").innerHTML = `
     <p style="color:var(--muted);margin:0 0 16px;font-size:.9rem">Delivery details — we mill and dispatch within two working days.</p>
     <div class="field"><label for="co-name">Full name</label><input id="co-name" autocomplete="name"><div class="err">Enter your name</div></div>
     <div class="field two">
@@ -673,260 +654,280 @@ function openCheckout(){
     <div class="field"><label for="co-addr">Address</label><textarea id="co-addr" rows="2" autocomplete="street-address"></textarea><div class="err">Enter your address</div></div>
     <div class="field two">
       <div><label for="co-city">City</label><input id="co-city" autocomplete="address-level2"><div class="err">Required</div></div>
-      <div><label for="co-pin">PIN code</label><input id="co-pin" inputmode="numeric" autocomplete="postal-code"><div class="err">6 digits</div></div>
+      <div><label for="co-pin">PIN code</label><input id="co-pin" inputmode="numeric" autocomplete="postal-code"><div class="err">5–6 digits</div></div>
     </div>
     <div class="panel" style="background:var(--surface-2);padding:14px 16px;margin:6px 0 16px">
       <div class="row"><span>Subtotal</span><span class="tnum">${money(sub)}</span></div>
-      <div class="row"><span>Shipping</span><span class="tnum">${ship?money(ship):'Free'}</span></div>
-      <div class="row total" style="margin:8px 0 0"><span>To pay</span><b class="tnum">${money(sub+ship)}</b></div>
+      <div class="row"><span>Shipping</span><span class="tnum">${ship ? money(ship) : 'Free'}</span></div>
+      <div class="row total" style="margin:8px 0 0"><span>To pay</span><b class="tnum">${money(sub + ship)}</b></div>
     </div>
-    <button class="btn primary" id="placeOrder" style="width:100%">Place order · ${money(sub+ship)}</button>`;
-  document.getElementById("placeOrder").onclick=placeOrder;
+    <button class="btn primary" id="placeOrder" style="width:100%">Place order · ${money(sub + ship)}</button>
+    <p style="color:var(--muted);font-size:.74rem;text-align:center;margin:12px 0 0">Mock checkout — no real payment is taken.</p>`;
+  document.getElementById("placeOrder").onclick = placeOrder;
   openModal("checkoutModal");
 }
-function fieldErr(id,bad){document.getElementById(id).closest(".field").classList.toggle("invalid",bad);return bad;}
-function placeOrder(){
-  const name=document.getElementById("co-name").value.trim();
-  const phone=document.getElementById("co-phone").value.trim();
-  const addr=document.getElementById("co-addr").value.trim();
-  const city=document.getElementById("co-city").value.trim();
-  const pin=document.getElementById("co-pin").value.trim();
-  let bad=false;
-  bad=fieldErr("co-name",!name)||bad;
-  bad=fieldErr("co-phone",!/^[0-9+\-\s]{7,}$/.test(phone))||bad;
-  bad=fieldErr("co-addr",!addr)||bad;
-  bad=fieldErr("co-city",!city)||bad;
-  bad=fieldErr("co-pin",!/^[0-9]{5,6}$/.test(pin))||bad;
-  if(bad)return;
-  const items=Object.entries(S.cart).map(([id,q])=>{const p=prod(id);return{id,name:p.name,unit:p.unit,qty:q,price:p.price};});
-  items.forEach(it=>{const p=prod(it.id);if(p){p.stock=Math.max(0,p.stock-it.qty);if(p.stock<=p.reorder)notify("stock",`Low stock: ${p.name} down to ${p.stock} ${p.unit}.`);}});
-  const sub=items.reduce((t,i)=>t+i.price*i.qty,0);const ship=sub>=1500?0:79;
-  const oid="AH-"+(10000+Math.floor(Math.random()*89999));
-  const order={id:oid,name,phone,addr,city,pin,items,total:sub+ship,placedAt:now(),status:0,
-    history:[{s:0,at:now()}],eta:now()+5*86400000};
-  S.orders.unshift(order);S.cart={};save();
-  renderCart();syncBadges();renderAdmin();
-  notify("order",`Order ${oid} placed — ${items.length} item${items.length>1?'s':''}, ${money(order.total)}.`);
-  closeModal("checkoutModal");
-  showConfirm(order);
+function fieldErr(id, bad) { document.getElementById(id).closest(".field").classList.toggle("invalid", bad); return bad; }
+async function placeOrder() {
+  const name = document.getElementById("co-name").value.trim();
+  const phone = document.getElementById("co-phone").value.trim();
+  const email = document.getElementById("co-email").value.trim();
+  const addr = document.getElementById("co-addr").value.trim();
+  const city = document.getElementById("co-city").value.trim();
+  const pin = document.getElementById("co-pin").value.trim();
+  let bad = false;
+  bad = fieldErr("co-name", !name) || bad;
+  bad = fieldErr("co-phone", !/^[0-9+\-\s]{7,}$/.test(phone)) || bad;
+  bad = fieldErr("co-addr", !addr) || bad;
+  bad = fieldErr("co-city", !city) || bad;
+  bad = fieldErr("co-pin", !/^[0-9]{5,6}$/.test(pin)) || bad;
+  if (bad) return;
+  const btn = document.getElementById("placeOrder");
+  const label = btn.textContent; btn.disabled = true; btn.textContent = "Placing order…";
+  try {
+    const order = await apiReq("POST", "/checkout", {
+      items: cartList().map(x => ({ productId: x.p.id, qty: x.q })),
+      customer: { name, phone, email, address: addr, city, pin },
+    });
+    cart = {}; saveCart();
+    await Promise.all([loadProducts(), loadNotifications()]);
+    renderCart();
+    showConfirm(order, name);
+  } catch (e) {
+    toast(e.message); btn.disabled = false; btn.textContent = label;
+  }
 }
-function showConfirm(order){
-  document.getElementById("checkoutBody").innerHTML=`
+function showConfirm(order, name) {
+  document.getElementById("checkoutBody").innerHTML = `
     <div style="text-align:center;padding:10px 0 4px">
       <div style="width:64px;height:64px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:color-mix(in srgb,var(--good) 16%,transparent)">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--good)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
       </div>
       <h3 style="font-size:1.4rem">Order confirmed</h3>
-      <p style="color:var(--muted);margin:6px 0 0">Thank you, ${order.name}. We'll start milling your order.</p>
+      <p style="color:var(--muted);margin:6px 0 0">Thank you, ${name}. We'll start milling your order.</p>
     </div>
     <div class="panel" style="background:var(--surface-2);padding:16px;margin:18px 0">
       <div class="row"><span>Order ID</span><b class="tnum" style="font-family:var(--serif)">${order.id}</b></div>
       <div class="row"><span>Total paid</span><span class="tnum">${money(order.total)}</span></div>
-      <div class="row"><span>Est. delivery</span><span>${new Date(order.eta).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</span></div>
+      <div class="row"><span>Payment</span><span style="text-transform:capitalize">${order.provider} · ${order.paymentStatus}</span></div>
+      <div class="row"><span>Est. delivery</span><span>${new Date(order.eta).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></div>
     </div>
     <div style="display:flex;gap:10px">
       <button class="btn ghost" id="copyOid" style="flex:1">Copy ID</button>
       <button class="btn primary" id="goTrack" style="flex:1">Track order</button>
     </div>`;
   openModal("checkoutModal");
-  document.getElementById("copyOid").onclick=function(){
-    const ok=()=>{this.textContent="Copied ✓";setTimeout(()=>this.textContent="Copy ID",1500);};
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(order.id).then(ok).catch(ok);}else ok();
+  document.getElementById("copyOid").onclick = function () {
+    const ok = () => { this.textContent = "Copied ✓"; setTimeout(() => this.textContent = "Copy ID", 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(order.id).then(ok).catch(ok); } else ok();
   };
-  document.getElementById("goTrack").onclick=()=>{closeModal("checkoutModal");switchView("track");document.getElementById("trackInput").value=order.id;doTrack();};
+  document.getElementById("goTrack").onclick = () => { closeModal("checkoutModal"); switchView("track"); document.getElementById("trackInput").value = order.id; doTrack(); };
 }
 
 /* ---- tracking ---- */
-function doTrack(){
-  const id=document.getElementById("trackInput").value.trim().toUpperCase();
-  const box=document.getElementById("trackResult");
-  if(!id){box.innerHTML="";return;}
-  const o=S.orders.find(x=>x.id===id);
-  if(!o){box.innerHTML=`<div class="panel" style="padding:30px;text-align:center;color:var(--muted)">No order found with ID <b>${id}</b>. Check your confirmation email.</div>`;return;}
-  const histAt=s=>{const h=o.history.find(x=>x.s===s);return h?new Date(h.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):"";};
-  box.innerHTML=`
+async function doTrack() {
+  const id = document.getElementById("trackInput").value.trim().toUpperCase();
+  const box = document.getElementById("trackResult");
+  if (!id) { box.innerHTML = ""; return; }
+  let o;
+  try { o = await apiReq("GET", "/orders/" + encodeURIComponent(id)); }
+  catch (e) { box.innerHTML = `<div class="panel" style="padding:30px;text-align:center;color:var(--muted)">No order found with ID <b>${id}</b>. Check your confirmation.</div>`; return; }
+  const fmt = (d, opts) => new Date(d).toLocaleString('en-IN', opts);
+  const histAt = s => { const h = o.history.find(x => x.status === s); return h ? fmt(h.at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ""; };
+  box.innerHTML = `
     <div class="panel">
       <div class="order-head">
-        <div><div class="oid">${o.id}</div><div style="color:var(--muted);font-size:.84rem">Placed ${new Date(o.placedAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})} · ${o.items.length} items · ${money(o.total)}</div></div>
-        <span class="status-tag ${o.status===4?'delivered':''}">${STATUSES[o.status]}</span>
+        <div><div class="oid">${o.id}</div><div style="color:var(--muted);font-size:.84rem">Placed ${fmt(o.placedAt, { day: 'numeric', month: 'short', year: 'numeric' })} · ${o.items.length} items · ${money(o.total)}</div></div>
+        <span class="status-tag ${o.status === 4 ? 'delivered' : ''}">${o.statusLabel}</span>
       </div>
       <div style="padding:14px 22px;border-bottom:1px solid var(--line);color:var(--muted);font-size:.86rem">
-        Delivering to <b style="color:var(--ink)">${o.name}</b>, ${o.addr}, ${o.city} ${o.pin} ·
-        Est. arrival <b style="color:var(--ink)">${new Date(o.eta).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</b>
+        Delivering to <b style="color:var(--ink)">${o.customer.name}</b>, ${o.customer.address}, ${o.customer.city} ${o.customer.pin} ·
+        Est. arrival <b style="color:var(--ink)">${fmt(o.eta, { weekday: 'short', day: 'numeric', month: 'short' })}</b>
       </div>
       <div class="timeline">
-        ${STATUSES.map((s,i)=>{const cls=i<o.status?'done':i===o.status?'current done':'';return `
+        ${STATUSES.map((s, i) => { const cls = i < o.status ? 'done' : i === o.status ? 'current done' : ''; return `
           <div class="step ${cls}">
             <div class="marker"><div class="ring"></div><div class="line"></div></div>
-            <div class="s-body"><h4>${s}</h4><div class="when">${i<=o.status?(histAt(i)||'—'):'Pending'}</div></div>
-          </div>`;}).join("")}
+            <div class="s-body"><h4>${s}</h4><div class="when">${i <= o.status ? (histAt(i) || '—') : 'Pending'}</div></div>
+          </div>`; }).join("")}
       </div>
       <div class="olist">
-        ${o.items.map(it=>`<div class="oline"><span>${it.name} <span style="color:var(--muted)">× ${it.qty} (${it.unit})</span></span><span class="tnum">${money(it.price*it.qty)}</span></div>`).join("")}
+        ${o.items.map(it => `<div class="oline"><span>${it.name} <span style="color:var(--muted)">× ${it.qty} (${it.unit})</span></span><span class="tnum">${money(it.price * it.qty)}</span></div>`).join("")}
       </div>
     </div>`;
 }
 
 /* ---- admin ---- */
-function advanceOrder(oid){
-  const o=S.orders.find(x=>x.id===oid);if(!o||o.status>=4)return;
-  o.status++;o.history.push({s:o.status,at:now()});save();
-  notify("ship",`${o.id} is now ${STATUSES[o.status].toLowerCase()}.`);
-  toast(`${o.id} → ${STATUSES[o.status]}`);
-  renderAdmin();
-}
-function setOrderStatus(oid,s){
-  const o=S.orders.find(x=>x.id===oid);if(!o)return;s=+s;
-  if(s>o.status){for(let i=o.status+1;i<=s;i++)o.history.push({s:i,at:now()});}
-  else{o.history=o.history.filter(h=>h.s<=s);}
-  o.status=s;save();notify("ship",`${o.id} status set to ${STATUSES[s].toLowerCase()}.`);renderAdmin();
-}
-function renderAdmin(){
-  const low=S.products.filter(p=>p.stock>0&&p.stock<=p.reorder).length;
-  const out=S.products.filter(p=>p.stock<=0).length;
-  const pending=S.orders.filter(o=>o.status<4).length;
-  const revenue=S.orders.reduce((t,o)=>t+o.total,0);
-  document.getElementById("statGrid").innerHTML=`
-    <div class="stat"><div class="k">Products</div><div class="v tnum">${S.products.length}</div></div>
-    <div class="stat"><div class="k">Low stock</div><div class="v tnum ${low?'warn':''}">${low}</div></div>
-    <div class="stat"><div class="k">Out of stock</div><div class="v tnum ${out?'crit':''}">${out}</div></div>
-    <div class="stat"><div class="k">Open orders</div><div class="v tnum">${pending}</div></div>
-    <div class="stat"><div class="k">Revenue</div><div class="v tnum good">${money(revenue)}</div></div>`;
-  const att=[];
-  S.products.filter(p=>p.stock<=p.reorder).sort((a,b)=>a.stock-b.stock).forEach(p=>{
-    att.push(`<div class="oline"><span><span class="sev ${p.stock<=0?'out':'low'}">${p.stock<=0?'OUT':'LOW'}</span> &nbsp;${p.name}</span><span style="color:var(--muted)">${p.stock} ${p.unit} left · reorder at ${p.reorder}</span></div>`);
+async function advanceOrder(oid) { try { const o = await apiReq("POST", "/orders/" + encodeURIComponent(oid) + "/advance"); toast(`${oid} → ${o.statusLabel}`); } catch (e) { toast(e.message); } loadAdmin(); }
+async function setOrderStatus(oid, s) { try { await apiReq("PATCH", "/orders/" + encodeURIComponent(oid) + "/status", { status: +s }); } catch (e) { toast(e.message); } loadAdmin(); }
+async function updateStock(id, v) { try { await apiReq("PATCH", "/products/" + id, { stock: Math.max(0, Math.floor(+v || 0)) }); } catch (e) { toast(e.message); } await loadProducts(); loadAdmin(); }
+async function restock(id, name) { try { await apiReq("POST", "/products/" + id + "/restock", { amount: 25 }); toast(name + " restocked (+25)"); } catch (e) { toast(e.message); } await loadProducts(); loadAdmin(); }
+
+function renderAdmin() {
+  const st = adminStats || { products: "—", lowStock: "—", outOfStock: "—", openOrders: "—", revenue: 0 };
+  document.getElementById("statGrid").innerHTML = `
+    <div class="stat"><div class="k">Products</div><div class="v tnum">${st.products}</div></div>
+    <div class="stat"><div class="k">Low stock</div><div class="v tnum ${st.lowStock ? 'warn' : ''}">${st.lowStock}</div></div>
+    <div class="stat"><div class="k">Out of stock</div><div class="v tnum ${st.outOfStock ? 'crit' : ''}">${st.outOfStock}</div></div>
+    <div class="stat"><div class="k">Open orders</div><div class="v tnum">${st.openOrders}</div></div>
+    <div class="stat"><div class="k">Revenue</div><div class="v tnum good">${money(st.revenue)}</div></div>`;
+  const att = [];
+  products.filter(p => p.stock <= p.reorderPoint).sort((a, b) => a.stock - b.stock).forEach(p => {
+    att.push(`<div class="oline"><span><span class="sev ${p.stock <= 0 ? 'out' : 'low'}">${p.stock <= 0 ? 'OUT' : 'LOW'}</span> &nbsp;${p.name}</span><span style="color:var(--muted)">${p.stock} ${p.unit} left · reorder at ${p.reorderPoint}</span></div>`);
   });
-  S.orders.filter(o=>o.status<4).slice(0,5).forEach(o=>{
-    att.push(`<div class="oline"><span><span class="sev ok">${STATUSES[o.status]}</span> &nbsp;${o.id}</span><span style="color:var(--muted)">${o.name} · ${money(o.total)}</span></div>`);
+  adminOrders.filter(o => o.status < 4).slice(0, 5).forEach(o => {
+    att.push(`<div class="oline"><span><span class="sev ok">${o.statusLabel}</span> &nbsp;${o.id}</span><span style="color:var(--muted)">${o.customerName} · ${money(o.total)}</span></div>`);
   });
-  document.getElementById("attentionList").innerHTML=att.length?att.join(""):`<div class="empty" style="padding:26px">Everything's in good order.</div>`;
-  document.getElementById("invBody").innerHTML=S.products.map(p=>{
-    const st=stockState(p);const rc=st==="out"?"out-row":st==="low"?"low-row":"";
+  document.getElementById("attentionList").innerHTML = att.length ? att.join("") : `<div class="empty" style="padding:26px">Everything's in good order.</div>`;
+
+  document.getElementById("invBody").innerHTML = products.map(p => {
+    const s = stockState(p); const rc = s === "out" ? "out-row" : s === "low" ? "low-row" : "";
     return `<tr class="${rc}">
-      <td><div class="prodcell"><div class="mini">${motif(p.cat)}</div><div><b>${p.name}</b><div style="color:var(--muted);font-size:.76rem;font-style:italic">${p.latin}</div></div></div></td>
-      <td>${p.cat}</td>
+      <td><div class="prodcell"><div class="mini">${motif(p.category)}</div><div><b>${p.name}</b><div style="color:var(--muted);font-size:.76rem;font-style:italic">${p.latin}</div></div></div></td>
+      <td>${p.category}</td>
       <td class="tnum">${money(p.price)}<div style="color:var(--muted);font-size:.74rem">/ ${p.unit}</div></td>
       <td><input class="stockinput tnum" type="number" min="0" value="${p.stock}" data-stock="${p.id}"></td>
-      <td class="tnum">${p.reorder}</td>
-      <td><span class="sev ${st==="out"?'out':st==="low"?'low':'ok'}">${st==="out"?'Out':st==="low"?'Low':'OK'}</span></td>
+      <td class="tnum">${p.reorderPoint}</td>
+      <td><span class="sev ${s === "out" ? 'out' : s === "low" ? 'low' : 'ok'}">${s === "out" ? 'Out' : s === "low" ? 'Low' : 'OK'}</span></td>
       <td><button class="btn ghost small" data-restock="${p.id}">+25</button></td>
     </tr>`;
   }).join("");
-  const ob=document.getElementById("ordBody");
-  if(!S.orders.length){ob.innerHTML=`<tr><td colspan="6"><div class="empty" style="padding:30px">No orders yet. Place one from the shop to see it here.</div></td></tr>`;}
-  else ob.innerHTML=S.orders.map(o=>`
+
+  const ob = document.getElementById("ordBody");
+  if (!adminOrders.length) { ob.innerHTML = `<tr><td colspan="6"><div class="empty" style="padding:30px">No orders yet. Place one from the shop to see it here.</div></td></tr>`; }
+  else ob.innerHTML = adminOrders.map(o => `
     <tr>
       <td><b class="tnum">${o.id}</b></td>
-      <td>${o.name}<div style="color:var(--muted);font-size:.76rem">${o.city} · ${o.phone}</div></td>
-      <td class="tnum">${o.items.reduce((a,i)=>a+i.qty,0)}</td>
+      <td>${o.customerName}<div style="color:var(--muted);font-size:.76rem">${o.city} · ${o.phone}</div></td>
+      <td class="tnum">${o.itemCount}</td>
       <td class="tnum">${money(o.total)}</td>
       <td style="color:var(--muted);font-size:.82rem">${timeAgo(o.placedAt)}</td>
       <td>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <select class="statussel" data-status="${o.id}">${STATUSES.map((s,i)=>`<option value="${i}" ${i===o.status?'selected':''}>${s}</option>`).join("")}</select>
-          ${o.status<4?`<button class="btn primary small" data-advance="${o.id}">Advance ➜</button>`:`<span class="sev ok">Delivered</span>`}
+          <select class="statussel" data-status="${o.id}">${STATUSES.map((s, i) => `<option value="${i}" ${i === o.status ? 'selected' : ''}>${s}</option>`).join("")}</select>
+          ${o.status < 4 ? `<button class="btn primary small" data-advance="${o.id}">Advance ➜</button>` : `<span class="sev ok">Delivered</span>`}
         </div>
       </td>
     </tr>`).join("");
 }
 
 /* ---- add product ---- */
-function openAdd(){
-  document.getElementById("np-cat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
-  ["np-name","np-latin","np-price","np-stock","np-desc"].forEach(id=>document.getElementById(id).value="");
-  document.getElementById("np-unit").value="100g";
-  document.querySelectorAll("#addModal .field").forEach(f=>f.classList.remove("invalid"));
+function openAdd() {
+  document.getElementById("np-cat").innerHTML = CATS.map(c => `<option>${c}</option>`).join("");
+  ["np-name", "np-latin", "np-price", "np-stock", "np-desc"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("np-unit").value = "100g";
+  document.querySelectorAll("#addModal .field").forEach(f => f.classList.remove("invalid"));
   openModal("addModal");
 }
-function saveProduct(){
-  const name=document.getElementById("np-name").value.trim();
-  const price=+document.getElementById("np-price").value;
-  const stock=+document.getElementById("np-stock").value;
-  let bad=false;
-  bad=fieldErr("np-name",!name)||bad;
-  bad=fieldErr("np-price",!(price>0))||bad;
-  bad=fieldErr("np-stock",!(stock>=0))||bad;
-  if(bad)return;
-  S.products.push({id:uid(),name,latin:document.getElementById("np-latin").value.trim()||"—",
-    cat:document.getElementById("np-cat").value,price,unit:document.getElementById("np-unit").value.trim()||"unit",
-    stock,reorder:Math.max(5,Math.round(stock*0.25)),desc:document.getElementById("np-desc").value.trim()||"House-milled apothecary material."});
-  save();closeModal("addModal");renderProducts();renderAdmin();
-  notify("stock",`New product added: ${name}.`);toast(name+" added to catalogue");
+async function saveProduct() {
+  const name = document.getElementById("np-name").value.trim();
+  const price = +document.getElementById("np-price").value;
+  const stock = +document.getElementById("np-stock").value;
+  let bad = false;
+  bad = fieldErr("np-name", !name) || bad;
+  bad = fieldErr("np-price", !(price > 0)) || bad;
+  bad = fieldErr("np-stock", !(stock >= 0)) || bad;
+  if (bad) return;
+  try {
+    await apiReq("POST", "/products", {
+      name, latin: document.getElementById("np-latin").value.trim(),
+      category: document.getElementById("np-cat").value,
+      unit: document.getElementById("np-unit").value.trim() || "unit",
+      price, stock, description: document.getElementById("np-desc").value.trim(),
+    });
+    closeModal("addModal");
+    toast(name + " added to catalogue");
+    await loadProducts(); loadAdmin();
+  } catch (e) { toast(e.message); }
 }
 
 /* ---- view routing + modals ---- */
-function switchView(v){
-  ["shop","track","admin"].forEach(x=>document.getElementById("view-"+x).hidden=x!==v);
-  document.querySelectorAll(".navtabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===v));
-  if(v==="admin")renderAdmin();
-  window.scrollTo({top:0,behavior:"smooth"});
-  try{location.hash=v;}catch(e){}
+function adminVisible() { return !document.getElementById("view-admin").hidden; }
+function trackVisible() { return !document.getElementById("view-track").hidden; }
+function switchView(v) {
+  ["shop", "track", "admin"].forEach(x => document.getElementById("view-" + x).hidden = x !== v);
+  document.querySelectorAll(".navtabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === v));
+  if (v === "admin") loadAdmin();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  try { location.hash = v; } catch (e) {}
 }
-function openModal(id){document.getElementById(id).classList.add("open");}
-function closeModal(id){document.getElementById(id).classList.remove("open");}
-function openDrawer(){document.getElementById("drawer").classList.add("open");document.getElementById("scrim").classList.add("open");document.getElementById("drawer").setAttribute("aria-hidden","false");}
-function closeDrawer(){document.getElementById("drawer").classList.remove("open");document.getElementById("scrim").classList.remove("open");document.getElementById("drawer").setAttribute("aria-hidden","true");}
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+function openDrawer() { document.getElementById("drawer").classList.add("open"); document.getElementById("scrim").classList.add("open"); document.getElementById("drawer").setAttribute("aria-hidden", "false"); }
+function closeDrawer() { document.getElementById("drawer").classList.remove("open"); document.getElementById("scrim").classList.remove("open"); document.getElementById("drawer").setAttribute("aria-hidden", "true"); }
+
+/* ---- live updates ---- */
+function initSSE() {
+  try {
+    const es = new EventSource(API + "/events");
+    es.addEventListener("notification", () => loadNotifications());
+    es.addEventListener("notifications:read", () => loadNotifications());
+    es.addEventListener("products:changed", () => { loadProducts(); if (adminVisible()) loadAdmin(); });
+    es.addEventListener("orders:changed", () => { if (adminVisible()) loadAdmin(); if (trackVisible() && document.getElementById("trackInput").value.trim()) doTrack(); });
+  } catch (e) { console.warn("SSE unavailable", e); }
+}
 
 /* ---- events ---- */
-function wire(){
-  document.querySelectorAll(".navtabs button,[data-view]").forEach(b=>{if(b.dataset.view)b.addEventListener("click",()=>switchView(b.dataset.view));});
-  document.getElementById("heroShop").onclick=()=>document.getElementById("productGrid").scrollIntoView({behavior:"smooth"});
-  document.getElementById("cartBtn").onclick=openDrawer;
-  document.getElementById("cartClose").onclick=closeDrawer;
-  document.getElementById("scrim").onclick=closeDrawer;
-  document.getElementById("checkoutClose").onclick=()=>closeModal("checkoutModal");
-  document.getElementById("checkoutModal").addEventListener("click",e=>{if(e.target.id==="checkoutModal")closeModal("checkoutModal");});
-  document.getElementById("addClose").onclick=()=>closeModal("addModal");
-  document.getElementById("addCancel").onclick=()=>closeModal("addModal");
-  document.getElementById("addModal").addEventListener("click",e=>{if(e.target.id==="addModal")closeModal("addModal");});
-  document.getElementById("addProdBtn").onclick=openAdd;
-  document.getElementById("addSave").onclick=saveProduct;
+function wire() {
+  document.querySelectorAll(".navtabs button,[data-view]").forEach(b => { if (b.dataset.view) b.addEventListener("click", () => switchView(b.dataset.view)); });
+  document.getElementById("heroShop").onclick = () => document.getElementById("productGrid").scrollIntoView({ behavior: "smooth" });
+  document.getElementById("cartBtn").onclick = openDrawer;
+  document.getElementById("cartClose").onclick = closeDrawer;
+  document.getElementById("scrim").onclick = closeDrawer;
+  document.getElementById("checkoutClose").onclick = () => closeModal("checkoutModal");
+  document.getElementById("checkoutModal").addEventListener("click", e => { if (e.target.id === "checkoutModal") closeModal("checkoutModal"); });
+  document.getElementById("addClose").onclick = () => closeModal("addModal");
+  document.getElementById("addCancel").onclick = () => closeModal("addModal");
+  document.getElementById("addModal").addEventListener("click", e => { if (e.target.id === "addModal") closeModal("addModal"); });
+  document.getElementById("addProdBtn").onclick = openAdd;
+  document.getElementById("addSave").onclick = saveProduct;
 
-  document.getElementById("bellBtn").onclick=e=>{e.stopPropagation();document.getElementById("notifPanel").classList.toggle("open");};
-  document.getElementById("markRead").onclick=()=>{S.notifications.forEach(n=>n.read=true);save();renderNotif();};
-  document.addEventListener("click",e=>{const p=document.getElementById("notifPanel");if(p.classList.contains("open")&&!p.contains(e.target)&&e.target.id!=="bellBtn"&&!document.getElementById("bellBtn").contains(e.target))p.classList.remove("open");});
+  document.getElementById("bellBtn").onclick = e => { e.stopPropagation(); document.getElementById("notifPanel").classList.toggle("open"); };
+  document.getElementById("markRead").onclick = markAllRead;
+  document.addEventListener("click", e => { const p = document.getElementById("notifPanel"); if (p.classList.contains("open") && !p.contains(e.target) && e.target.id !== "bellBtn" && !document.getElementById("bellBtn").contains(e.target)) p.classList.remove("open"); });
 
-  document.getElementById("themeBtn").onclick=()=>{
-    const r=document.documentElement;const cur=r.getAttribute("data-theme");
-    const sysDark=window.matchMedia&&window.matchMedia("(prefers-color-scheme:dark)").matches;
-    const isDark=cur?cur==="dark":sysDark;const next=isDark?"light":"dark";
-    r.setAttribute("data-theme",next);try{localStorage.setItem("ancient_herbs_theme",next);}catch(e){}
+  document.getElementById("themeBtn").onclick = () => {
+    const r = document.documentElement; const cur = r.getAttribute("data-theme");
+    const sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme:dark)").matches;
+    const isDark = cur ? cur === "dark" : sysDark; const next = isDark ? "light" : "dark";
+    r.setAttribute("data-theme", next); try { localStorage.setItem("ancient_herbs_theme", next); } catch (e) {}
   };
 
-  document.body.addEventListener("click",e=>{
-    const t=e.target.closest("[data-add],[data-inc],[data-dec],[data-rm],[data-cat],[data-restock],[data-advance]");
-    if(!t)return;
-    if(t.dataset.add)addToCart(t.dataset.add);
-    else if(t.dataset.inc)setQty(t.dataset.inc,(S.cart[t.dataset.inc]||0)+1);
-    else if(t.dataset.dec)setQty(t.dataset.dec,(S.cart[t.dataset.dec]||0)-1);
-    else if(t.dataset.rm)setQty(t.dataset.rm,0);
-    else if(t.dataset.cat){activeCat=t.dataset.cat;renderFilters();renderProducts();}
-    else if(t.dataset.restock){const p=prod(t.dataset.restock);if(p){p.stock+=25;save();renderAdmin();renderProducts();toast(p.name+" restocked (+25)");}}
-    else if(t.dataset.advance)advanceOrder(t.dataset.advance);
+  document.body.addEventListener("click", e => {
+    const t = e.target.closest("[data-add],[data-inc],[data-dec],[data-rm],[data-cat],[data-restock],[data-advance]");
+    if (!t) return;
+    if (t.dataset.add) addToCart(t.dataset.add);
+    else if (t.dataset.inc) setQty(t.dataset.inc, (cart[t.dataset.inc] || 0) + 1);
+    else if (t.dataset.dec) setQty(t.dataset.dec, (cart[t.dataset.dec] || 0) - 1);
+    else if (t.dataset.rm) setQty(t.dataset.rm, 0);
+    else if (t.dataset.cat) { activeCat = t.dataset.cat; renderFilters(); renderProducts(); }
+    else if (t.dataset.restock) { const p = prod(t.dataset.restock); restock(t.dataset.restock, p ? p.name : "Product"); }
+    else if (t.dataset.advance) advanceOrder(t.dataset.advance);
   });
-  document.body.addEventListener("change",e=>{
-    if(e.target.dataset.stock){const p=prod(e.target.dataset.stock);if(p){const v=Math.max(0,Math.floor(+e.target.value||0));p.stock=v;save();renderAdmin();renderProducts();if(v<=p.reorder)notify("stock",`Low stock: ${p.name} at ${v} ${p.unit}.`);}}
-    if(e.target.dataset.status)setOrderStatus(e.target.dataset.status,e.target.value);
+  document.body.addEventListener("change", e => {
+    if (e.target.dataset.stock) updateStock(e.target.dataset.stock, e.target.value);
+    if (e.target.dataset.status) setOrderStatus(e.target.dataset.status, e.target.value);
   });
 
-  let tmr;document.getElementById("searchInput").addEventListener("input",e=>{clearTimeout(tmr);tmr=setTimeout(()=>{query=e.target.value;renderProducts();},120);});
-  document.getElementById("trackBtn").onclick=doTrack;
-  document.getElementById("trackInput").addEventListener("keydown",e=>{if(e.key==="Enter")doTrack();});
-  document.getElementById("adminSubtabs").addEventListener("click",e=>{
-    const b=e.target.closest("button");if(!b)return;
-    document.querySelectorAll("#adminSubtabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
-    ["dash","inv","orders"].forEach(s=>document.getElementById("sub-"+s).hidden=s!==b.dataset.sub);
+  let tmr; document.getElementById("searchInput").addEventListener("input", e => { clearTimeout(tmr); tmr = setTimeout(() => { query = e.target.value; renderProducts(); }, 120); });
+  document.getElementById("trackBtn").onclick = doTrack;
+  document.getElementById("trackInput").addEventListener("keydown", e => { if (e.key === "Enter") doTrack(); });
+  document.getElementById("adminSubtabs").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll("#adminSubtabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+    ["dash", "inv", "orders"].forEach(s => document.getElementById("sub-" + s).hidden = s !== b.dataset.sub);
   });
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeDrawer();closeModal("checkoutModal");closeModal("addModal");document.getElementById("notifPanel").classList.remove("open");}});
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); closeModal("checkoutModal"); closeModal("addModal"); document.getElementById("notifPanel").classList.remove("open"); } });
 }
 
 /* ---- boot ---- */
-function boot(){
-  try{const th=localStorage.getItem("ancient_herbs_theme");if(th)document.documentElement.setAttribute("data-theme",th);}catch(e){}
-  load();wire();
-  renderFilters();renderProducts();renderCart();renderNotif();syncBadges();
-  if(!S.notifications.length)notify("order","Welcome to Ancient Herbs — your stockroom is seeded and ready.");
-  const h=(location.hash||"").replace("#","");if(["shop","track","admin"].includes(h))switchView(h);
+async function boot() {
+  try { const th = localStorage.getItem("ancient_herbs_theme"); if (th) document.documentElement.setAttribute("data-theme", th); } catch (e) {}
+  wire();
+  renderFilters(); renderProducts(); renderCart(); renderNotif();
+  await Promise.all([loadProducts(), loadNotifications()]);
+  initSSE();
+  const h = (location.hash || "").replace("#", "");
+  if (["shop", "track", "admin"].includes(h)) switchView(h);
 }
 boot();
 </script>

@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ancient-herbs-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ancientherbs
+      POSTGRES_PASSWORD: ancientherbs
+      POSTGRES_DB: ancientherbs
+    ports:
+      - "5432:5432"
+    volumes:
+      - ancientherbs_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ancientherbs -d ancientherbs"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional web UI for inspecting the database at http://localhost:8080
+  adminer:
+    image: adminer:4
+    container_name: ancient-herbs-adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+
+volumes:
+  ancientherbs_pgdata:
