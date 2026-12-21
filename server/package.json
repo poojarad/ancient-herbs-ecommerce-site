@@ -5,6 +5,9 @@
   "type": "module",
   "description": "Express + PostgreSQL API for Ancient Herbs; also serves the storefront.",
   "main": "src/index.js",
+  "engines": {
+    "node": ">=18.11"
+  },
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",

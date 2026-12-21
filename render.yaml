@@ -1,0 +1,24 @@
+# Render Blueprint — provisions the web service + PostgreSQL together.
+# On render.com: New + → Blueprint → connect this repo → Apply.
+services:
+  - type: web
+    name: ancient-herbs
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix server install
+    startCommand: npm --prefix server start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PAYMENT_PROVIDER
+        value: mock
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ancient-herbs-db
+          property: connectionString
+
+databases:
+  - name: ancient-herbs-db
+    plan: free
+    databaseName: ancientherbs
+    user: ancientherbs

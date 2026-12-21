@@ -9,7 +9,13 @@ const connectionString =
   process.env.DATABASE_URL ||
   "postgres://ancientherbs:ancientherbs@localhost:5432/ancientherbs";
 
-export const pool = new pg.Pool({ connectionString });
+// Managed Postgres (Render, Railway, Neon, …) often requires SSL on the
+// external connection string; local Docker does not. Enable SSL when the URL
+// asks for it or DATABASE_SSL=true, otherwise leave it off (local dev).
+const needSSL = /sslmode=require/i.test(connectionString) || process.env.DATABASE_SSL === "true";
+export const pool = new pg.Pool(
+  needSSL ? { connectionString, ssl: { rejectUnauthorized: false } } : { connectionString }
+);
 
 export function query(text, params) {
   return pool.query(text, params);
