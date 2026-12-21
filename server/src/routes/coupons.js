@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { query } from "../db.js";
 import { evaluateCoupon } from "../coupons-logic.js";
+import { requireAdmin } from "../auth.js";
 
 const router = Router();
 
@@ -19,7 +20,7 @@ const serialize = (r) => ({
 });
 
 // GET /api/coupons  (admin list)
-router.get("/", async (_req, res, next) => {
+router.get("/", requireAdmin, async (_req, res, next) => {
   try {
     const { rows } = await query("SELECT * FROM coupons ORDER BY created_at DESC");
     res.json(rows.map(serialize));
@@ -40,7 +41,7 @@ router.post("/validate", async (req, res, next) => {
 });
 
 // POST /api/coupons  (admin create)
-router.post("/", async (req, res, next) => {
+router.post("/", requireAdmin, async (req, res, next) => {
   try {
     const b = req.body || {};
     const code = String(b.code || "").trim().toUpperCase();
@@ -68,7 +69,7 @@ router.post("/", async (req, res, next) => {
 });
 
 // PATCH /api/coupons/:code  (toggle active / edit)
-router.patch("/:code", async (req, res, next) => {
+router.patch("/:code", requireAdmin, async (req, res, next) => {
   try {
     const code = req.params.code.toUpperCase();
     const fields = [];
@@ -89,7 +90,7 @@ router.patch("/:code", async (req, res, next) => {
 });
 
 // DELETE /api/coupons/:code
-router.delete("/:code", async (req, res, next) => {
+router.delete("/:code", requireAdmin, async (req, res, next) => {
   try {
     const { rowCount } = await query("DELETE FROM coupons WHERE code = $1", [req.params.code.toUpperCase()]);
     if (!rowCount) return res.status(404).json({ error: "Coupon not found" });

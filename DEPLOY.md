@@ -18,7 +18,24 @@ provisions the web service and the database together.
    a URL like **`https://ancient-herbs.onrender.com`**.
    - The app creates its tables and seeds the catalogue automatically on first start.
 
-That's it — share that URL and anyone can use the store.
+### Set up your owner login (required for the back office)
+
+The back office is protected, so after the first deploy add three environment
+variables so you can sign in as the owner:
+
+1. On Render, open the **ancient-herbs** web service → **Environment** (left menu).
+2. Add these (click **Add Environment Variable** for each), then **Save changes**
+   (Render redeploys automatically):
+   - `ADMIN_EMAIL` → the email you'll sign in with (e.g. `you@yourstore.com`)
+   - `ADMIN_PASSWORD` → a strong password
+   - `JWT_SECRET` → any long random string (e.g. mash the keyboard for 40+ chars)
+3. After it redeploys, open your store, click the **account icon** (top-right),
+   sign in with that email/password, and the **Back office** tab appears.
+
+Customers don't need any of this — they just click the account icon and
+**Create account** to register, then shop.
+
+That's it — share your store URL and anyone can register and buy.
 
 ### Good to know about the free plan
 - The web service **sleeps after ~15 minutes idle**; the first visit after that

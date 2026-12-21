@@ -3,6 +3,7 @@ import { query } from "../db.js";
 import { broadcast } from "../events.js";
 import { pushNotification } from "../notify.js";
 import { STATUSES } from "../constants.js";
+import { requireAdmin } from "../auth.js";
 
 const router = Router();
 
@@ -32,7 +33,7 @@ async function loadOrder(id) {
 }
 
 // GET /api/orders  (back office list)
-router.get("/", async (_req, res, next) => {
+router.get("/", requireAdmin, async (_req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT o.*, COALESCE(SUM(i.qty),0)::int AS item_count
@@ -80,7 +81,7 @@ async function setStatus(id, target) {
 }
 
 // POST /api/orders/:id/advance
-router.post("/:id/advance", async (req, res, next) => {
+router.post("/:id/advance", requireAdmin, async (req, res, next) => {
   try {
     const id = req.params.id.toUpperCase();
     const { rows } = await query("SELECT status FROM orders WHERE id = $1", [id]);
@@ -94,7 +95,7 @@ router.post("/:id/advance", async (req, res, next) => {
 });
 
 // PATCH /api/orders/:id/status  { status }
-router.patch("/:id/status", async (req, res, next) => {
+router.patch("/:id/status", requireAdmin, async (req, res, next) => {
   try {
     const id = req.params.id.toUpperCase();
     const target = Number(req.body?.status);

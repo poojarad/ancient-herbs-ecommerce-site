@@ -5,6 +5,7 @@ import { pushNotification } from "../notify.js";
 import { shippingFor } from "../constants.js";
 import { charge } from "../payment.js";
 import { evaluateCoupon } from "../coupons-logic.js";
+import { authOptional } from "../auth.js";
 
 const router = Router();
 
@@ -20,8 +21,9 @@ function genOrderId() {
 
 // POST /api/checkout
 // body: { items: [{ productId, qty }], customer: { name, phone, email, address, city, pin } }
-router.post("/", async (req, res, next) => {
+router.post("/", authOptional, async (req, res, next) => {
   try {
+    const userId = req.user ? req.user.id : null;
     const { items, customer } = req.body || {};
     if (!Array.isArray(items) || items.length === 0)
       return res.status(400).json({ error: "Cart is empty" });
@@ -75,10 +77,10 @@ router.post("/", async (req, res, next) => {
       await client.query(
         `INSERT INTO orders
           (id, customer_name, phone, email, address, city, pin, subtotal, shipping, total,
-           status, payment_status, payment_ref, payment_provider, eta, coupon_code, discount)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, 0, $11, $12, $13, $14, $15, $16)`,
+           status, payment_status, payment_ref, payment_provider, eta, coupon_code, discount, user_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, 0, $11, $12, $13, $14, $15, $16, $17)`,
         [id, c.name.trim(), String(c.phone).trim(), (c.email || "").trim(), c.address.trim(), c.city.trim(),
-         String(c.pin).trim(), subtotal, shipping, total, payment.status, payment.ref, payment.provider, eta, couponCode, discount]
+         String(c.pin).trim(), subtotal, shipping, total, payment.status, payment.ref, payment.provider, eta, couponCode, discount, userId]
       );
       if (couponCode) await client.query("UPDATE coupons SET used_count = used_count + 1 WHERE code = $1", [couponCode]);
       await client.query(`INSERT INTO order_events (order_id, status) VALUES ($1, 0)`, [id]);

@@ -1,6 +1,26 @@
 import "dotenv/config";
 import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
 import { pool, query, waitForDb, migrate } from "./db.js";
+
+// Create/update the owner (admin) account from env vars. Without them, the
+// back office stays locked — no insecure default password on a public site.
+export async function ensureAdmin() {
+  const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || "";
+  if (!email || !password) {
+    console.log("  (ADMIN_EMAIL / ADMIN_PASSWORD not set — owner login is disabled until you set them)");
+    return;
+  }
+  const hash = await bcrypt.hash(password, 10);
+  await query(
+    `INSERT INTO users (name, email, phone, password_hash, role)
+     VALUES ('Owner', $1, '', $2, 'admin')
+     ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, role = 'admin'`,
+    [email, hash]
+  );
+  console.log(`  owner account ready for ${email}`);
+}
 
 const P = (name, latin, category, price, unit, stock, reorder, description) => ({
   id: crypto.randomUUID().slice(0, 8),

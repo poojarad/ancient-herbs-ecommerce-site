@@ -80,3 +80,20 @@ CREATE TABLE IF NOT EXISTS coupons (
 -- Discount columns on orders (idempotent).
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS coupon_code TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount INTEGER NOT NULL DEFAULT 0;
+
+-- Accounts: customers and the owner/admin.
+CREATE TABLE IF NOT EXISTS users (
+  id            BIGSERIAL PRIMARY KEY,
+  name          TEXT NOT NULL,
+  email         TEXT UNIQUE NOT NULL,
+  phone         TEXT NOT NULL DEFAULT '',
+  password_hash TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'customer',   -- 'customer' | 'admin'
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Link orders to a signed-in customer (nullable: guest checkout still allowed).
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS user_id BIGINT;
+
+-- Product image (stored as a data URI or external URL).
+ALTER TABLE products ADD COLUMN IF NOT EXISTS image TEXT;

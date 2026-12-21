@@ -4,10 +4,11 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 
 import { waitForDb, migrate, pool } from "./db.js";
-import { seedIfEmpty } from "./seed.js";
+import { seedIfEmpty, ensureAdmin } from "./seed.js";
 import { sseHandler } from "./events.js";
 import { paymentProvider } from "./payment.js";
 
+import auth from "./routes/auth.js";
 import products from "./routes/products.js";
 import orders from "./routes/orders.js";
 import checkout from "./routes/checkout.js";
@@ -24,6 +25,7 @@ app.use(express.json());
 // ---- API ----
 app.get("/api/health", (_req, res) => res.json({ ok: true, payment: paymentProvider() }));
 app.get("/api/events", sseHandler);
+app.use("/api/auth", auth);
 app.use("/api/products", products);
 app.use("/api/orders", orders);
 app.use("/api/checkout", checkout);
@@ -46,6 +48,7 @@ async function start() {
   await waitForDb();
   await migrate();
   await seedIfEmpty();
+  await ensureAdmin();
   app.listen(PORT, () => {
     console.log(`\n  ➜  Store + API ready at http://localhost:${PORT}`);
     console.log(`  ➜  Payments: ${paymentProvider()} (stubbed)\n`);

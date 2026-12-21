@@ -310,11 +310,15 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
     <div class="navtabs" role="tablist" aria-label="Sections">
       <button role="tab" data-view="shop" aria-selected="true">Shop</button>
       <button role="tab" data-view="track" aria-selected="false">Track order</button>
-      <button role="tab" data-view="admin" aria-selected="false">Back office</button>
+      <button role="tab" data-view="admin" aria-selected="false" hidden>Back office</button>
     </div>
     <button class="iconbtn" id="bellBtn" aria-label="Notifications" title="Notifications">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
       <span class="dot" id="bellDot" hidden>0</span>
+    </button>
+    <button class="iconbtn" id="accountBtn" aria-label="Account" title="Sign in">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span class="dot" id="accDot" hidden style="background:var(--good);min-width:12px;height:12px;padding:0"></span>
     </button>
     <button class="iconbtn" id="cartBtn" aria-label="Open cart" title="Cart">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
@@ -464,6 +468,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
   <div class="notif-list" id="notifList"></div>
 </div>
 
+<!-- Account panel -->
+<div class="notif-panel" id="accountPanel">
+  <header><h4 id="accGreeting">Account</h4><button class="linkbtn" id="accLogout" style="color:var(--crit)">Sign out</button></header>
+  <div style="padding:12px 16px 4px;color:var(--muted);font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase">Recent orders</div>
+  <div class="notif-list" id="accOrders"></div>
+</div>
+
 <!-- Checkout modal -->
 <div class="modal" id="checkoutModal">
   <div class="modal-card">
@@ -475,19 +486,23 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
 <!-- Add product modal -->
 <div class="modal" id="addModal">
   <div class="modal-card">
-    <header><h3>Add product</h3><button class="closex" id="addClose" aria-label="Close">&times;</button></header>
+    <header><h3 id="addTitle">Add product</h3><button class="closex" id="addClose" aria-label="Close">&times;</button></header>
     <div class="modal-body">
       <div class="field"><label for="np-name">Name</label><input id="np-name" placeholder="e.g. Marshmallow Root Powder"><div class="err">Enter a name</div></div>
       <div class="field"><label for="np-latin">Botanical name</label><input id="np-latin" placeholder="e.g. Althaea officinalis"></div>
       <div class="field two">
         <div><label for="np-cat">Category</label><select id="np-cat"></select></div>
-        <div><label for="np-unit">Unit</label><input id="np-unit" placeholder="100g" value="100g"></div>
+        <div><label for="np-unit">Sold per (unit)</label><input id="np-unit" list="unitOptions" placeholder="100g" value="100g"><datalist id="unitOptions"><option>50g</option><option>100g</option><option>250g</option><option>500g</option><option>1kg</option><option>10ml</option><option>50ml</option><option>100ml</option><option>piece</option></datalist></div>
       </div>
       <div class="field two">
-        <div><label for="np-price">Price (₹)</label><input id="np-price" type="number" min="0" placeholder="420"><div class="err">Enter a price</div></div>
-        <div><label for="np-stock">Opening stock</label><input id="np-stock" type="number" min="0" placeholder="60"><div class="err">Enter stock</div></div>
+        <div><label for="np-price">Price ₹ (per unit)</label><input id="np-price" type="number" min="0" placeholder="420"><div class="err">Enter a price</div></div>
+        <div><label for="np-stock">Stock</label><input id="np-stock" type="number" min="0" placeholder="60"><div class="err">Enter stock</div></div>
       </div>
       <div class="field"><label for="np-desc">Short description</label><textarea id="np-desc" rows="2" placeholder="What it's used for…"></textarea></div>
+      <div class="field"><label for="np-image">Product image</label>
+        <input id="np-image" type="file" accept="image/*">
+        <div style="margin-top:8px"><img id="np-preview" alt="" style="max-height:92px;border-radius:8px;border:1px solid var(--line);display:none"></div>
+      </div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px">
         <button class="btn ghost" id="addCancel">Cancel</button>
         <button class="btn primary" id="addSave">Save product</button>
@@ -519,6 +534,20 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
   </div>
 </div>
 
+<!-- Auth modal -->
+<div class="modal" id="authModal">
+  <div class="modal-card" style="max-width:430px">
+    <header><h3 id="authTitle">Sign in</h3><button class="closex" id="authClose" aria-label="Close">&times;</button></header>
+    <div class="modal-body">
+      <div class="subtabs" style="margin-bottom:16px">
+        <button data-auth="login" aria-selected="true">Sign in</button>
+        <button data-auth="register" aria-selected="false">Create account</button>
+      </div>
+      <div id="authBody"></div>
+    </div>
+  </div>
+</div>
+
 <div class="toasts" id="toasts"></div>
 
 <script>
@@ -537,16 +566,41 @@ function motif(cat) {
   return `<svg viewBox="0 0 48 48" fill="none"><path d="M24 40c0-12-7-16-14-17 0 11 8 16 14 17Z" fill="${c}" opacity=".9"/><path d="M24 40c0-12 7-16 14-17 0 11-8 16-14 17Z" fill="${c}" opacity=".55"/><path d="M24 40V14" stroke="${c}" stroke-width="2" stroke-linecap="round"/></svg>`;
 }
 
-/* ---- API helper ---- */
+/* ---- API helper (sends the signed-in user's token) ---- */
+const TOKEN_KEY = "ah_token";
+function authToken() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
 async function apiReq(method, path, body) {
-  const res = await fetch(API + path, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const headers = {};
+  if (body) headers["Content-Type"] = "application/json";
+  const t = authToken();
+  if (t) headers["Authorization"] = "Bearer " + t;
+  const res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
   return data;
+}
+
+/* ---- auth state ---- */
+let currentUser = null;
+const isAdmin = () => !!currentUser && currentUser.role === "admin";
+function saveToken(t) { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+async function loadMe() {
+  if (!authToken()) { currentUser = null; renderAuthUI(); return; }
+  try { currentUser = (await apiReq("GET", "/auth/me")).user; }
+  catch (e) { saveToken(""); currentUser = null; }
+  renderAuthUI();
+}
+function logout() { saveToken(""); currentUser = null; renderAuthUI(); document.getElementById("accountPanel").classList.remove("open"); if (!document.getElementById("view-shop")) return; switchView("shop"); toast("Signed out"); }
+function renderAuthUI() {
+  const backBtn = document.querySelector('.navtabs [data-view="admin"]');
+  if (backBtn) backBtn.hidden = !isAdmin();
+  const acc = document.getElementById("accountBtn");
+  if (acc) acc.title = currentUser ? currentUser.name : "Sign in";
+  const dot = document.getElementById("accDot");
+  if (dot) dot.hidden = !currentUser;
+  const g = document.getElementById("accGreeting");
+  if (g) g.textContent = currentUser ? `Hi, ${currentUser.name.split(" ")[0]}` : "Account";
+  if (isAdmin() && !document.getElementById("view-admin").hidden) { /* keep */ }
 }
 
 /* ---- client state (products/notifications cached from API; cart local) ---- */
@@ -620,7 +674,7 @@ function renderCart() {
   }
   box.innerHTML = items.map(({ p, q }) => `
     <div class="citem">
-      <div class="ci-thumb">${motif(p.category)}</div>
+      <div class="ci-thumb">${p.image ? `<img src="${p.image}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">` : motif(p.category)}</div>
       <div class="ci-main">
         <h4>${p.name}</h4><div class="unit">${p.unit} · ${money(p.price)}</div>
         <div class="qty">
@@ -657,7 +711,7 @@ function renderProducts() {
     const pill = st === "out" ? `<span class="stockpill out">Sold out</span>` : st === "low" ? `<span class="stockpill low">Low · ${p.stock}</span>` : `<span class="stockpill in">In stock</span>`;
     return `<article class="card">
       <div class="thumb" style="background:color-mix(in srgb, ${CATCOLOR[p.category]} 10%, var(--surface-2))">
-        <span class="badge">${p.category}</span>${pill}${motif(p.category)}
+        <span class="badge">${p.category}</span>${pill}${p.image ? `<img src="${p.image}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover">` : motif(p.category)}
       </div>
       <div class="body">
         <h3>${p.name}</h3>
@@ -705,6 +759,11 @@ function openCheckout() {
   document.getElementById("applyCoupon").onclick = applyCoupon;
   document.getElementById("co-coupon").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); applyCoupon(); } });
   renderCoSummary();
+  if (currentUser) {
+    document.getElementById("co-name").value = currentUser.name || "";
+    document.getElementById("co-email").value = currentUser.email || "";
+    document.getElementById("co-phone").value = currentUser.phone || "";
+  }
   openModal("checkoutModal");
 }
 function renderCoSummary() {
@@ -855,13 +914,13 @@ function renderAdmin() {
   document.getElementById("invBody").innerHTML = products.map(p => {
     const s = stockState(p); const rc = s === "out" ? "out-row" : s === "low" ? "low-row" : "";
     return `<tr class="${rc}">
-      <td><div class="prodcell"><div class="mini">${motif(p.category)}</div><div><b>${p.name}</b><div style="color:var(--muted);font-size:.76rem;font-style:italic">${p.latin}</div></div></div></td>
+      <td><div class="prodcell"><div class="mini">${p.image ? `<img src="${p.image}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px">` : motif(p.category)}</div><div><b>${p.name}</b><div style="color:var(--muted);font-size:.76rem;font-style:italic">${p.latin}</div></div></div></td>
       <td>${p.category}</td>
       <td class="tnum">${money(p.price)}<div style="color:var(--muted);font-size:.74rem">/ ${p.unit}</div></td>
       <td><input class="stockinput tnum" type="number" min="0" value="${p.stock}" data-stock="${p.id}"></td>
       <td class="tnum">${p.reorderPoint}</td>
       <td><span class="sev ${s === "out" ? 'out' : s === "low" ? 'low' : 'ok'}">${s === "out" ? 'Out' : s === "low" ? 'Low' : 'OK'}</span></td>
-      <td><button class="btn ghost small" data-restock="${p.id}">+25</button></td>
+      <td><div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn ghost small" data-edit="${p.id}">Edit</button><button class="btn ghost small" data-restock="${p.id}">+25</button></div></td>
     </tr>`;
   }).join("");
 
@@ -935,33 +994,143 @@ async function toggleCoupon(code, active) { try { await apiReq("PATCH", "/coupon
 async function deleteCoupon(code) { try { await apiReq("DELETE", "/coupons/" + encodeURIComponent(code)); toast(code + " deleted"); } catch (e) { toast(e.message); } loadAdmin(); }
 
 /* ---- add product ---- */
-function openAdd() {
+let editingId = null, npImage = null, npImageChanged = false;
+function fileToDataURL(file, maxDim) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = reject;
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+async function onImagePick(e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  try {
+    const data = await fileToDataURL(f, 700);
+    npImage = data; npImageChanged = true;
+    const prev = document.getElementById("np-preview"); prev.src = data; prev.style.display = "block";
+  } catch (err) { toast("Could not read that image"); }
+}
+function openProductModal(id) {
+  editingId = id || null; npImage = null; npImageChanged = false;
   document.getElementById("np-cat").innerHTML = CATS.map(c => `<option>${c}</option>`).join("");
-  ["np-name", "np-latin", "np-price", "np-stock", "np-desc"].forEach(id => document.getElementById(id).value = "");
-  document.getElementById("np-unit").value = "100g";
+  const p = id ? prod(id) : null;
+  document.getElementById("addTitle").textContent = p ? "Edit product" : "Add product";
+  document.getElementById("addSave").textContent = p ? "Save changes" : "Save product";
+  document.getElementById("np-name").value = p ? p.name : "";
+  document.getElementById("np-latin").value = p ? (p.latin || "") : "";
+  document.getElementById("np-cat").value = p ? p.category : CATS[0];
+  document.getElementById("np-unit").value = p ? p.unit : "100g";
+  document.getElementById("np-price").value = p ? p.price : "";
+  document.getElementById("np-stock").value = p ? p.stock : "";
+  document.getElementById("np-desc").value = p ? (p.description || "") : "";
+  document.getElementById("np-image").value = "";
+  const prev = document.getElementById("np-preview");
+  if (p && p.image) { prev.src = p.image; prev.style.display = "block"; npImage = p.image; }
+  else { prev.removeAttribute("src"); prev.style.display = "none"; }
   document.querySelectorAll("#addModal .field").forEach(f => f.classList.remove("invalid"));
   openModal("addModal");
 }
 async function saveProduct() {
   const name = document.getElementById("np-name").value.trim();
   const price = +document.getElementById("np-price").value;
-  const stock = +document.getElementById("np-stock").value;
+  const stockRaw = document.getElementById("np-stock").value;
+  const stock = +stockRaw;
   let bad = false;
   bad = fieldErr("np-name", !name) || bad;
   bad = fieldErr("np-price", !(price > 0)) || bad;
-  bad = fieldErr("np-stock", !(stock >= 0)) || bad;
+  bad = fieldErr("np-stock", stockRaw === "" || !(stock >= 0)) || bad;
   if (bad) return;
+  const payload = {
+    name, latin: document.getElementById("np-latin").value.trim(),
+    category: document.getElementById("np-cat").value,
+    unit: document.getElementById("np-unit").value.trim() || "unit",
+    price, stock, description: document.getElementById("np-desc").value.trim(),
+  };
   try {
-    await apiReq("POST", "/products", {
-      name, latin: document.getElementById("np-latin").value.trim(),
-      category: document.getElementById("np-cat").value,
-      unit: document.getElementById("np-unit").value.trim() || "unit",
-      price, stock, description: document.getElementById("np-desc").value.trim(),
-    });
+    if (editingId) {
+      if (npImageChanged) payload.image = npImage || "";
+      await apiReq("PATCH", "/products/" + editingId, payload);
+      toast(name + " updated");
+    } else {
+      payload.image = npImage || null;
+      await apiReq("POST", "/products", payload);
+      toast(name + " added to catalogue");
+    }
     closeModal("addModal");
-    toast(name + " added to catalogue");
     await loadProducts(); loadAdmin();
   } catch (e) { toast(e.message); }
+}
+
+/* ---- auth modal + account ---- */
+function openAuth(mode) {
+  mode = mode || "login";
+  document.querySelectorAll("#authModal [data-auth]").forEach(b => b.setAttribute("aria-selected", b.dataset.auth === mode));
+  renderAuthForm(mode);
+  openModal("authModal");
+}
+function renderAuthForm(mode) {
+  document.getElementById("authTitle").textContent = mode === "register" ? "Create account" : "Sign in";
+  const body = document.getElementById("authBody");
+  if (mode === "register") {
+    body.innerHTML = `
+      <div class="field"><label for="au-name">Full name</label><input id="au-name" autocomplete="name"><div class="err">Enter your name</div></div>
+      <div class="field"><label for="au-email">Email</label><input id="au-email" type="email" autocomplete="email"><div class="err">Enter a valid email</div></div>
+      <div class="field"><label for="au-phone">Phone (optional)</label><input id="au-phone" inputmode="tel" autocomplete="tel"></div>
+      <div class="field"><label for="au-pass">Password</label><input id="au-pass" type="password" autocomplete="new-password"><div class="err">At least 6 characters</div></div>
+      <button class="btn primary" id="authSubmit" style="width:100%">Create account</button>`;
+  } else {
+    body.innerHTML = `
+      <div class="field"><label for="au-email">Email</label><input id="au-email" type="email" autocomplete="email"><div class="err">Enter your email</div></div>
+      <div class="field"><label for="au-pass">Password</label><input id="au-pass" type="password" autocomplete="current-password"><div class="err">Enter your password</div></div>
+      <button class="btn primary" id="authSubmit" style="width:100%">Sign in</button>`;
+  }
+  document.getElementById("authSubmit").onclick = () => submitAuth(mode);
+}
+async function submitAuth(mode) {
+  const email = document.getElementById("au-email").value.trim();
+  const pass = document.getElementById("au-pass").value;
+  let bad = false;
+  bad = fieldErr("au-email", !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) || bad;
+  bad = fieldErr("au-pass", mode === "register" ? pass.length < 6 : !pass) || bad;
+  let name, phone;
+  if (mode === "register") { name = document.getElementById("au-name").value.trim(); phone = document.getElementById("au-phone").value.trim(); bad = fieldErr("au-name", !name) || bad; }
+  if (bad) return;
+  const btn = document.getElementById("authSubmit"); btn.disabled = true;
+  try {
+    const r = mode === "register"
+      ? await apiReq("POST", "/auth/register", { name, email, phone, password: pass })
+      : await apiReq("POST", "/auth/login", { email, password: pass });
+    saveToken(r.token); currentUser = r.user; renderAuthUI();
+    closeModal("authModal");
+    toast((mode === "register" ? "Welcome, " : "Signed in, ") + r.user.name.split(" ")[0]);
+    if (isAdmin()) switchView("admin");
+  } catch (e) { toast(e.message); btn.disabled = false; }
+}
+async function openAccountPanel() {
+  document.getElementById("notifPanel").classList.remove("open");
+  const list = document.getElementById("accOrders");
+  list.innerHTML = `<div class="empty" style="padding:24px">Loading…</div>`;
+  document.getElementById("accountPanel").classList.add("open");
+  try {
+    const orders = await apiReq("GET", "/auth/orders");
+    list.innerHTML = orders.length
+      ? orders.map(o => `<button class="notif" data-track-order="${o.id}" style="width:100%;text-align:left;border:0;background:none;cursor:pointer">
+          <div class="nic order">◦</div><div><p><b>${o.id}</b> · ${money(o.total)}</p><div class="nt">${STATUSES[o.status]} · ${o.itemCount} item(s)</div></div></button>`).join("")
+      : `<div class="empty" style="padding:24px">No orders yet.</div>`;
+  } catch (e) { list.innerHTML = `<div class="empty" style="padding:24px">${e.message}</div>`; }
 }
 
 /* ---- view routing + modals ---- */
@@ -1002,15 +1171,22 @@ function wire() {
   document.getElementById("addClose").onclick = () => closeModal("addModal");
   document.getElementById("addCancel").onclick = () => closeModal("addModal");
   document.getElementById("addModal").addEventListener("click", e => { if (e.target.id === "addModal") closeModal("addModal"); });
-  document.getElementById("addProdBtn").onclick = openAdd;
+  document.getElementById("addProdBtn").onclick = () => openProductModal();
   document.getElementById("addSave").onclick = saveProduct;
+  document.getElementById("np-image").addEventListener("change", onImagePick);
+  document.getElementById("accountBtn").onclick = e => { e.stopPropagation(); if (!currentUser) openAuth("login"); else { const p = document.getElementById("accountPanel"); p.classList.contains("open") ? p.classList.remove("open") : openAccountPanel(); } };
+  document.getElementById("accLogout").onclick = logout;
+  document.getElementById("authClose").onclick = () => closeModal("authModal");
+  document.getElementById("authModal").addEventListener("click", e => { if (e.target.id === "authModal") closeModal("authModal"); });
+  document.querySelectorAll("#authModal [data-auth]").forEach(b => b.onclick = () => openAuth(b.dataset.auth));
+  document.addEventListener("click", e => { const p = document.getElementById("accountPanel"); if (p.classList.contains("open") && !p.contains(e.target) && !document.getElementById("accountBtn").contains(e.target)) p.classList.remove("open"); });
   document.getElementById("addCouponBtn").onclick = openCoupon;
   document.getElementById("couponSave").onclick = saveCoupon;
   document.getElementById("couponClose").onclick = () => closeModal("couponModal");
   document.getElementById("couponCancel").onclick = () => closeModal("couponModal");
   document.getElementById("couponModal").addEventListener("click", e => { if (e.target.id === "couponModal") closeModal("couponModal"); });
 
-  document.getElementById("bellBtn").onclick = e => { e.stopPropagation(); document.getElementById("notifPanel").classList.toggle("open"); };
+  document.getElementById("bellBtn").onclick = e => { e.stopPropagation(); document.getElementById("accountPanel").classList.remove("open"); document.getElementById("notifPanel").classList.toggle("open"); };
   document.getElementById("markRead").onclick = markAllRead;
   document.addEventListener("click", e => { const p = document.getElementById("notifPanel"); if (p.classList.contains("open") && !p.contains(e.target) && e.target.id !== "bellBtn" && !document.getElementById("bellBtn").contains(e.target)) p.classList.remove("open"); });
 
@@ -1022,7 +1198,7 @@ function wire() {
   };
 
   document.body.addEventListener("click", e => {
-    const t = e.target.closest("[data-add],[data-inc],[data-dec],[data-rm],[data-cat],[data-restock],[data-advance],[data-cp-toggle],[data-cp-del]");
+    const t = e.target.closest("[data-add],[data-inc],[data-dec],[data-rm],[data-cat],[data-restock],[data-advance],[data-cp-toggle],[data-cp-del],[data-edit],[data-track-order]");
     if (!t) return;
     if (t.dataset.add) addToCart(t.dataset.add);
     else if (t.dataset.inc) setQty(t.dataset.inc, (cart[t.dataset.inc] || 0) + 1);
@@ -1033,6 +1209,8 @@ function wire() {
     else if (t.dataset.advance) advanceOrder(t.dataset.advance);
     else if (t.dataset.cpToggle) toggleCoupon(t.dataset.cpToggle, t.dataset.cpActive === "1");
     else if (t.dataset.cpDel) deleteCoupon(t.dataset.cpDel);
+    else if (t.dataset.edit) openProductModal(t.dataset.edit);
+    else if (t.dataset.trackOrder) { document.getElementById("accountPanel").classList.remove("open"); switchView("track"); document.getElementById("trackInput").value = t.dataset.trackOrder; doTrack(); }
   });
   document.body.addEventListener("change", e => {
     if (e.target.dataset.stock) updateStock(e.target.dataset.stock, e.target.value);
@@ -1047,18 +1225,20 @@ function wire() {
     document.querySelectorAll("#adminSubtabs button").forEach(x => x.setAttribute("aria-selected", x === b));
     ["dash", "inv", "orders", "coupons"].forEach(s => document.getElementById("sub-" + s).hidden = s !== b.dataset.sub);
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); closeModal("checkoutModal"); closeModal("addModal"); closeModal("couponModal"); document.getElementById("notifPanel").classList.remove("open"); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); closeModal("checkoutModal"); closeModal("addModal"); closeModal("couponModal"); closeModal("authModal"); document.getElementById("notifPanel").classList.remove("open"); document.getElementById("accountPanel").classList.remove("open"); } });
 }
 
 /* ---- boot ---- */
 async function boot() {
   try { const th = localStorage.getItem("ancient_herbs_theme"); if (th) document.documentElement.setAttribute("data-theme", th); } catch (e) {}
   wire();
+  renderAuthUI();
   renderFilters(); renderProducts(); renderCart(); renderNotif();
-  await Promise.all([loadProducts(), loadNotifications()]);
+  await Promise.all([loadProducts(), loadNotifications(), loadMe()]);
   initSSE();
   const h = (location.hash || "").replace("#", "");
-  if (["shop", "track", "admin"].includes(h)) switchView(h);
+  if (["shop", "track"].includes(h)) switchView(h);
+  else if (h === "admin" && isAdmin()) switchView("admin");
 }
 boot();
 </script>
