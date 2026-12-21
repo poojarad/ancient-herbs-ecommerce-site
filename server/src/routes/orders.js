@@ -16,6 +16,8 @@ async function loadOrder(id) {
     id: o.id,
     customer: { name: o.customer_name, phone: o.phone, email: o.email, address: o.address, city: o.city, pin: o.pin },
     subtotal: o.subtotal,
+    discount: o.discount,
+    couponCode: o.coupon_code,
     shipping: o.shipping,
     total: o.total,
     status: o.status,

@@ -44,9 +44,16 @@ export async function seedIfEmpty({ force = false } = {}) {
     );
   }
   await query(
-    `INSERT INTO notifications (type, text) VALUES ('system', 'Stockroom seeded with ${SEED_PRODUCTS.length} Ancient Herbs materials.')`
+    `INSERT INTO coupons (code, type, value, min_subtotal, max_discount, usage_limit) VALUES
+       ('HERB10', 'percent', 10, 0, 200, NULL),
+       ('WELCOME100', 'flat', 100, 800, NULL, NULL),
+       ('FESTIVE20', 'percent', 20, 1500, 500, 100)
+     ON CONFLICT (code) DO NOTHING`
   );
-  console.log(`  seeded ${SEED_PRODUCTS.length} products`);
+  await query(
+    `INSERT INTO notifications (type, text) VALUES ('system', 'Stockroom seeded with ${SEED_PRODUCTS.length} Ancient Herbs materials and 3 coupons.')`
+  );
+  console.log(`  seeded ${SEED_PRODUCTS.length} products and demo coupons`);
 }
 
 // Allow running directly:  node src/seed.js [--force]

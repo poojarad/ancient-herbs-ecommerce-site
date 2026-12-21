@@ -37,7 +37,8 @@ router.get("/stats", async (_req, res, next) => {
       query(`SELECT
                 COUNT(*) FILTER (WHERE status < 4)::int AS open,
                 COUNT(*)::int AS orders,
-                COALESCE(SUM(total),0)::int AS revenue
+                COALESCE(SUM(total),0)::int AS revenue,
+                COALESCE(SUM(discount),0)::int AS discounts
              FROM orders`),
     ]);
     res.json({
@@ -47,6 +48,7 @@ router.get("/stats", async (_req, res, next) => {
       openOrders: o[0].open,
       totalOrders: o[0].orders,
       revenue: o[0].revenue,
+      discountsGiven: o[0].discounts,
     });
   } catch (e) { next(e); }
 });

@@ -62,3 +62,21 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
 CREATE INDEX IF NOT EXISTS idx_order_events_order ON order_events(order_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS coupons (
+  code          TEXT PRIMARY KEY,                           -- stored uppercase
+  type          TEXT NOT NULL CHECK (type IN ('percent','flat')),
+  value         INTEGER NOT NULL CHECK (value >= 0),        -- percent (1-100) or flat rupees
+  min_subtotal  INTEGER NOT NULL DEFAULT 0,
+  max_discount  INTEGER,                                    -- cap for percent coupons (rupees)
+  usage_limit   INTEGER,                                    -- total redemptions allowed (NULL = unlimited)
+  used_count    INTEGER NOT NULL DEFAULT 0,
+  active        BOOLEAN NOT NULL DEFAULT TRUE,
+  starts_at     TIMESTAMPTZ,
+  ends_at       TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Discount columns on orders (idempotent).
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS coupon_code TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount INTEGER NOT NULL DEFAULT 0;

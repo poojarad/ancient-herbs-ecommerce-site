@@ -11,6 +11,7 @@ import { paymentProvider } from "./payment.js";
 import products from "./routes/products.js";
 import orders from "./routes/orders.js";
 import checkout from "./routes/checkout.js";
+import coupons from "./routes/coupons.js";
 import meta from "./routes/meta.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,6 +27,7 @@ app.get("/api/events", sseHandler);
 app.use("/api/products", products);
 app.use("/api/orders", orders);
 app.use("/api/checkout", checkout);
+app.use("/api/coupons", coupons);
 app.use("/api", meta);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 

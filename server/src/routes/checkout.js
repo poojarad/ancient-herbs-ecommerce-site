@@ -4,6 +4,7 @@ import { broadcast } from "../events.js";
 import { pushNotification } from "../notify.js";
 import { shippingFor } from "../constants.js";
 import { charge } from "../payment.js";
+import { evaluateCoupon } from "../coupons-logic.js";
 
 const router = Router();
 
@@ -51,8 +52,20 @@ router.post("/", async (req, res, next) => {
       }
 
       const subtotal = lineItems.reduce((t, li) => t + li.price * li.qty, 0);
+
+      // Coupon (optional) — re-validated server-side against the authoritative subtotal.
+      let discount = 0, couponCode = null;
+      const rawCode = String((req.body && req.body.couponCode) || "").trim().toUpperCase();
+      if (rawCode) {
+        const { rows: crows } = await client.query("SELECT * FROM coupons WHERE code = $1 FOR UPDATE", [rawCode]);
+        const ev = evaluateCoupon(crows[0], subtotal);
+        if (!ev.ok) throw httpError(400, ev.reason);
+        discount = ev.discount;
+        couponCode = rawCode;
+      }
+
       const shipping = shippingFor(subtotal);
-      const total = subtotal + shipping;
+      const total = Math.max(0, subtotal - discount) + shipping;
 
       const id = genOrderId();
       const eta = new Date(Date.now() + 5 * 86400000);
@@ -62,11 +75,12 @@ router.post("/", async (req, res, next) => {
       await client.query(
         `INSERT INTO orders
           (id, customer_name, phone, email, address, city, pin, subtotal, shipping, total,
-           status, payment_status, payment_ref, payment_provider, eta)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, 0, $11, $12, $13, $14)`,
+           status, payment_status, payment_ref, payment_provider, eta, coupon_code, discount)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, 0, $11, $12, $13, $14, $15, $16)`,
         [id, c.name.trim(), String(c.phone).trim(), (c.email || "").trim(), c.address.trim(), c.city.trim(),
-         String(c.pin).trim(), subtotal, shipping, total, payment.status, payment.ref, payment.provider, eta]
+         String(c.pin).trim(), subtotal, shipping, total, payment.status, payment.ref, payment.provider, eta, couponCode, discount]
       );
+      if (couponCode) await client.query("UPDATE coupons SET used_count = used_count + 1 WHERE code = $1", [couponCode]);
       await client.query(`INSERT INTO order_events (order_id, status) VALUES ($1, 0)`, [id]);
 
       for (const li of lineItems) {
@@ -78,7 +92,7 @@ router.post("/", async (req, res, next) => {
         await client.query(`UPDATE products SET stock = stock - $1 WHERE id = $2`, [li.qty, li.product.id]);
       }
 
-      return { id, subtotal, shipping, total, eta, payment, lineItems };
+      return { id, subtotal, discount, couponCode, shipping, total, eta, payment, lineItems };
     });
 
     await pushNotification(
@@ -97,6 +111,8 @@ router.post("/", async (req, res, next) => {
     res.status(201).json({
       id: result.id,
       subtotal: result.subtotal,
+      discount: result.discount,
+      couponCode: result.couponCode,
       shipping: result.shipping,
       total: result.total,
       eta: result.eta,
