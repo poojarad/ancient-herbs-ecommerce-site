@@ -132,6 +132,9 @@ header.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;
 .card .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
 .price{font-family:var(--serif);font-size:1.18rem;font-weight:600}
 .price small{color:var(--muted);font-size:.72rem;font-weight:400;font-family:var(--sans)}
+.sizes{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.sizechip{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:4px 10px;font-size:.78rem;font-weight:600;font-family:var(--sans);cursor:pointer}
+.sizechip.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
 
 /* ---------- Cart drawer ---------- */
 .scrim{position:fixed;inset:0;background:rgba(15,20,12,.45);z-index:70;opacity:0;pointer-events:none;
@@ -499,6 +502,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
         <div><label for="np-stock">Stock</label><input id="np-stock" type="number" min="0" placeholder="60"><div class="err">Enter stock</div></div>
       </div>
       <div class="field"><label for="np-desc">Short description</label><textarea id="np-desc" rows="2" placeholder="What it's used for…"></textarea></div>
+      <div class="field"><label for="np-sizes">Sizes (comma-separated, optional — for clothing)</label><input id="np-sizes" placeholder="S, M, L, XL"></div>
       <div class="field"><label for="np-image">Product image</label>
         <input id="np-image" type="file" accept="image/*">
         <div style="margin-top:8px"><img id="np-preview" alt="" style="max-height:92px;border-radius:8px;border:1px solid var(--line);display:none"></div>
@@ -548,6 +552,27 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
   </div>
 </div>
 
+<!-- Virtual try-on modal -->
+<div class="modal" id="tryonModal">
+  <div class="modal-card" style="max-width:520px">
+    <header><h3 id="tryonTitle">Virtual try-on</h3><button class="closex" id="tryonClose" aria-label="Close">&times;</button></header>
+    <div class="modal-body">
+      <p style="color:var(--muted);font-size:.85rem;margin:0 0 12px">Upload a photo of yourself, then drag the item and use the sliders to see how it looks. Preview only.</p>
+      <div id="tryonStage" style="position:relative;width:100%;aspect-ratio:3/4;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none">
+        <div id="tryonHint" style="position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.85rem;text-align:center;padding:24px">Upload your photo to begin</div>
+        <img id="tryonPhoto" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none">
+        <img id="tryonGarment" alt="" draggable="false" style="position:absolute;left:50%;top:50%;width:55%;transform:translate(-50%,-50%);opacity:.9;cursor:grab;user-select:none;display:none">
+      </div>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:14px">
+        <label class="btn ghost small" style="cursor:pointer;margin:0">Upload photo<input id="tryonUpload" type="file" accept="image/*" hidden></label>
+        <label style="font-size:.76rem;color:var(--muted);display:flex;align-items:center;gap:6px">Size <input id="tryonScale" type="range" min="20" max="120" value="55"></label>
+        <label style="font-size:.76rem;color:var(--muted);display:flex;align-items:center;gap:6px">Opacity <input id="tryonOpacity" type="range" min="30" max="100" value="90"></label>
+        <button class="btn ghost small" id="tryonReset">Reset</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toasts" id="toasts"></div>
 
 <script>
@@ -555,14 +580,16 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
 const API = "/api";
 const money = n => "₹" + Number(n || 0).toLocaleString("en-IN");
 const STATUSES = ["Placed", "Packed", "Shipped", "Out for delivery", "Delivered"];
-const CATS = ["Raw Herbs", "Skincare", "Haircare", "Formulations"];
-const CATCOLOR = { "Raw Herbs": "var(--primary)", "Skincare": "var(--accent)", "Haircare": "#6a8f52", "Formulations": "#4a7c74" };
+const CATS = ["Raw Herbs", "Skincare", "Haircare", "Formulations", "Clothing"];
+const CATCOLOR = { "Raw Herbs": "var(--primary)", "Skincare": "var(--accent)", "Haircare": "#6a8f52", "Formulations": "#4a7c74", "Clothing": "#9c6d4e" };
+const svgDataUri = (svg) => "data:image/svg+xml;utf8," + encodeURIComponent(svg);
 
 function motif(cat) {
   const c = CATCOLOR[cat] || "var(--primary)";
   if (cat === "Skincare") return `<svg viewBox="0 0 48 48" fill="none"><g stroke="${c}" stroke-width="2"><circle cx="24" cy="24" r="5" fill="${c}"/><path d="M24 19c0-8-5-11-5-11s-3 6 1 11M24 19c0-8 5-11 5-11s3 6-1 11M24 29c0 8-5 11-5 11s-3-6 1-11M24 29c0 8 5 11 5 11s3-6-1-11M19 24c-8 0-11-5-11-5s6-3 11 1M29 24c8 0 11-5 11-5s-6-3-11 1"/></g></svg>`;
   if (cat === "Haircare") return `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M14 8c0 14-4 20-4 26a4 4 0 0 0 8 0M24 8c0 14-4 20-4 26a4 4 0 0 0 8 0M34 8c0 14-4 20-4 26a4 4 0 0 0 8 0"/></svg>`;
   if (cat === "Formulations") return `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"><path d="M20 8h8v10l8 16a4 4 0 0 1-3.6 6H15.6A4 4 0 0 1 12 34l8-16V8Z"/><path d="M16.5 26h15" stroke-linecap="round"/><circle cx="22" cy="31" r="1.6" fill="${c}" stroke="none"/><circle cx="27" cy="29" r="1.3" fill="${c}" stroke="none"/></svg>`;
+  if (cat === "Clothing") return `<svg viewBox="0 0 48 48" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"><path d="M18 8l-8 4.5 3 6.5 3-1.8V40h20V17.2l3 1.8 3-6.5L34 8a6 6 0 0 1-16 0Z"/></svg>`;
   return `<svg viewBox="0 0 48 48" fill="none"><path d="M24 40c0-12-7-16-14-17 0 11 8 16 14 17Z" fill="${c}" opacity=".9"/><path d="M24 40c0-12 7-16 14-17 0 11-8 16-14 17Z" fill="${c}" opacity=".55"/><path d="M24 40V14" stroke="${c}" stroke-width="2" stroke-linecap="round"/></svg>`;
 }
 
@@ -646,20 +673,30 @@ function renderNotif() {
 async function markAllRead() { notifications.forEach(n => n.read = true); renderNotif(); try { await apiReq("POST", "/notifications/mark-read"); } catch (e) { console.error(e); } }
 
 /* ---- cart ---- */
+// Cart keys are "<productId>" or "<productId>|<size>" so sized items stay separate.
+const selSize = {}; // chosen size per product id, in the shop
+const keyId = (k) => k.split("|")[0];
 function cartCount() { return Object.values(cart).reduce((a, b) => a + b, 0); }
-function cartList() { return Object.keys(cart).map(id => ({ p: prod(id), q: cart[id] })).filter(x => x.p); }
+function cartList() { return Object.keys(cart).map(k => ({ key: k, p: prod(keyId(k)), q: cart[k], size: k.includes("|") ? k.slice(k.indexOf("|") + 1) : null })).filter(x => x.p); }
 function cartTotal() { return cartList().reduce((t, x) => t + x.p.price * x.q, 0); }
-function addToCart(id) {
+function qtyInCart(id) { return Object.keys(cart).reduce((a, k) => a + (keyId(k) === id ? cart[k] : 0), 0); }
+function addToCart(id, size) {
   const p = prod(id); if (!p || p.stock <= 0) return;
-  const cur = cart[id] || 0;
-  if (cur + 1 > p.stock) { toast("Only " + p.stock + " " + p.unit + " left in stock"); return; }
-  cart[id] = cur + 1; saveCart(); renderCart(); syncCartBadge(); toast(p.name + " added to basket");
+  if (p.sizes && p.sizes.length && !size) { toast("Pick a size first"); return; }
+  if (qtyInCart(id) + 1 > p.stock) { toast("Only " + p.stock + " " + p.unit + " left in stock"); return; }
+  const k = size ? id + "|" + size : id;
+  cart[k] = (cart[k] || 0) + 1; saveCart(); renderCart(); syncCartBadge();
+  toast(p.name + (size ? " (" + size + ")" : "") + " added to basket");
 }
-function setQty(id, q) {
-  const p = prod(id);
-  if (q <= 0) delete cart[id];
-  else if (p && q > p.stock) { cart[id] = p.stock; toast("Only " + p.stock + " in stock"); }
-  else cart[id] = q;
+function setQty(key, q) {
+  const p = prod(keyId(key));
+  if (q <= 0) { delete cart[key]; }
+  else {
+    const others = cartList().filter(x => x.p.id === keyId(key) && x.key !== key).reduce((a, x) => a + x.q, 0);
+    if (p && others + q > p.stock) { cart[key] = Math.max(0, p.stock - others); toast("Only " + p.stock + " in stock"); }
+    else cart[key] = q;
+    if (!cart[key]) delete cart[key];
+  }
   saveCart(); renderCart(); syncCartBadge();
 }
 function syncCartBadge() { const c = cartCount(); const d = document.getElementById("cartDot"); d.hidden = c === 0; d.textContent = c; renderProducts(); }
@@ -672,20 +709,20 @@ function renderCart() {
       <p>Your basket is empty.</p></div>`;
     foot.innerHTML = ""; return;
   }
-  box.innerHTML = items.map(({ p, q }) => `
+  box.innerHTML = items.map(({ key, p, q, size }) => `
     <div class="citem">
       <div class="ci-thumb">${p.image ? `<img src="${p.image}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">` : motif(p.category)}</div>
       <div class="ci-main">
-        <h4>${p.name}</h4><div class="unit">${p.unit} · ${money(p.price)}</div>
+        <h4>${p.name}${size ? ` <span style="color:var(--muted);font-weight:500">· ${size}</span>` : ""}</h4><div class="unit">${p.unit} · ${money(p.price)}</div>
         <div class="qty">
-          <button data-dec="${p.id}" aria-label="Decrease">−</button>
+          <button data-dec="${key}" aria-label="Decrease">−</button>
           <span class="tnum">${q}</span>
-          <button data-inc="${p.id}" aria-label="Increase">+</button>
+          <button data-inc="${key}" aria-label="Increase">+</button>
         </div>
       </div>
       <div class="ci-right">
         <strong class="tnum">${money(p.price * q)}</strong>
-        <button class="linkbtn" data-rm="${p.id}">Remove</button>
+        <button class="linkbtn" data-rm="${key}">Remove</button>
       </div>
     </div>`).join("");
   const sub = cartTotal(); const ship = sub >= 1500 || sub === 0 ? 0 : 79;
@@ -707,8 +744,11 @@ function renderProducts() {
   if (!products.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Loading the stockroom…</div>`; return; }
   if (!list.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1">No materials match that search.</div>`; return; }
   grid.innerHTML = list.map(p => {
-    const st = stockState(p); const inCart = cart[p.id] || 0;
+    const st = stockState(p); const inCart = qtyInCart(p.id);
     const pill = st === "out" ? `<span class="stockpill out">Sold out</span>` : st === "low" ? `<span class="stockpill low">Low · ${p.stock}</span>` : `<span class="stockpill in">In stock</span>`;
+    const hasSizes = p.sizes && p.sizes.length;
+    if (hasSizes && !selSize[p.id]) selSize[p.id] = p.sizes[0];
+    const canTry = p.category === "Clothing" || !!p.image;
     return `<article class="card">
       <div class="thumb" style="background:color-mix(in srgb, ${CATCOLOR[p.category]} 10%, var(--surface-2))">
         <span class="badge">${p.category}</span>${pill}${p.image ? `<img src="${p.image}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover">` : motif(p.category)}
@@ -717,11 +757,13 @@ function renderProducts() {
         <h3>${p.name}</h3>
         <div class="latin">${p.latin}</div>
         <p class="desc">${p.description}</p>
+        ${hasSizes ? `<div class="sizes">${p.sizes.map(s => `<button class="sizechip ${selSize[p.id] === s ? 'on' : ''}" data-size="${p.id}::${s}">${s}</button>`).join("")}</div>` : ""}
         <div class="foot">
           <div class="price tnum">${money(p.price)} <small>/ ${p.unit}</small></div>
-          <button class="btn ${st === "out" ? 'ghost' : 'primary'} small" data-add="${p.id}" ${st === "out" ? 'disabled' : ''}>
-            ${st === "out" ? 'Sold out' : inCart ? ('In basket · ' + inCart) : 'Add'}
-          </button>
+          <div style="display:flex;gap:6px">
+            ${canTry ? `<button class="btn ghost small" data-tryon="${p.id}">Try on</button>` : ""}
+            <button class="btn ${st === "out" ? 'ghost' : 'primary'} small" data-add="${p.id}" ${st === "out" ? 'disabled' : ''}>${st === "out" ? 'Sold out' : inCart ? ('In basket · ' + inCart) : 'Add'}</button>
+          </div>
         </div>
       </div>
     </article>`;
@@ -813,7 +855,7 @@ async function placeOrder() {
   const label = btn.textContent; btn.disabled = true; btn.textContent = "Placing order…";
   try {
     const order = await apiReq("POST", "/checkout", {
-      items: cartList().map(x => ({ productId: x.p.id, qty: x.q })),
+      items: cartList().map(x => ({ productId: x.p.id, qty: x.q, size: x.size })),
       customer: { name, phone, email, address: addr, city, pin },
       couponCode: appliedCoupon ? appliedCoupon.code : undefined,
     });
@@ -1036,6 +1078,7 @@ function openProductModal(id) {
   document.getElementById("np-price").value = p ? p.price : "";
   document.getElementById("np-stock").value = p ? p.stock : "";
   document.getElementById("np-desc").value = p ? (p.description || "") : "";
+  document.getElementById("np-sizes").value = p ? (p.sizes || []).join(", ") : "";
   document.getElementById("np-image").value = "";
   const prev = document.getElementById("np-preview");
   if (p && p.image) { prev.src = p.image; prev.style.display = "block"; npImage = p.image; }
@@ -1058,6 +1101,7 @@ async function saveProduct() {
     category: document.getElementById("np-cat").value,
     unit: document.getElementById("np-unit").value.trim() || "unit",
     price, stock, description: document.getElementById("np-desc").value.trim(),
+    sizes: document.getElementById("np-sizes").value,
   };
   try {
     if (editingId) {
@@ -1133,6 +1177,38 @@ async function openAccountPanel() {
   } catch (e) { list.innerHTML = `<div class="empty" style="padding:24px">${e.message}</div>`; }
 }
 
+/* ---- virtual try-on ---- */
+let tryonDrag = null;
+function openTryon(id) {
+  const p = prod(id); if (!p) return;
+  document.getElementById("tryonTitle").textContent = "Try on · " + p.name;
+  const g = document.getElementById("tryonGarment");
+  g.src = p.image || svgDataUri(motif(p.category));
+  g.style.display = "block"; g.style.left = "50%"; g.style.top = "50%"; g.style.width = "55%"; g.style.opacity = ".9";
+  document.getElementById("tryonScale").value = 55;
+  document.getElementById("tryonOpacity").value = 90;
+  openModal("tryonModal");
+}
+function tryonSetup() {
+  const stage = document.getElementById("tryonStage");
+  const g = document.getElementById("tryonGarment");
+  const photo = document.getElementById("tryonPhoto");
+  const hint = document.getElementById("tryonHint");
+  document.getElementById("tryonUpload").addEventListener("change", async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    try { const data = await fileToDataURL(f, 900); photo.src = data; photo.style.display = "block"; hint.style.display = "none"; }
+    catch (err) { toast("Could not read that photo"); }
+  });
+  document.getElementById("tryonScale").addEventListener("input", e => { g.style.width = e.target.value + "%"; });
+  document.getElementById("tryonOpacity").addEventListener("input", e => { g.style.opacity = e.target.value / 100; });
+  document.getElementById("tryonReset").addEventListener("click", () => { g.style.left = "50%"; g.style.top = "50%"; g.style.width = "55%"; document.getElementById("tryonScale").value = 55; });
+  g.addEventListener("pointerdown", e => { const r = stage.getBoundingClientRect(); tryonDrag = { x: e.clientX, y: e.clientY, left: g.offsetLeft, top: g.offsetTop, w: r.width, h: r.height }; g.setPointerCapture(e.pointerId); g.style.cursor = "grabbing"; });
+  g.addEventListener("pointermove", e => { if (!tryonDrag) return; const nx = tryonDrag.left + (e.clientX - tryonDrag.x); const ny = tryonDrag.top + (e.clientY - tryonDrag.y); g.style.left = (nx / tryonDrag.w * 100) + "%"; g.style.top = (ny / tryonDrag.h * 100) + "%"; });
+  const end = () => { tryonDrag = null; g.style.cursor = "grab"; };
+  g.addEventListener("pointerup", end);
+  g.addEventListener("pointercancel", end);
+}
+
 /* ---- view routing + modals ---- */
 function adminVisible() { return !document.getElementById("view-admin").hidden; }
 function trackVisible() { return !document.getElementById("view-track").hidden; }
@@ -1185,6 +1261,9 @@ function wire() {
   document.getElementById("couponClose").onclick = () => closeModal("couponModal");
   document.getElementById("couponCancel").onclick = () => closeModal("couponModal");
   document.getElementById("couponModal").addEventListener("click", e => { if (e.target.id === "couponModal") closeModal("couponModal"); });
+  document.getElementById("tryonClose").onclick = () => closeModal("tryonModal");
+  document.getElementById("tryonModal").addEventListener("click", e => { if (e.target.id === "tryonModal") closeModal("tryonModal"); });
+  tryonSetup();
 
   document.getElementById("bellBtn").onclick = e => { e.stopPropagation(); document.getElementById("accountPanel").classList.remove("open"); document.getElementById("notifPanel").classList.toggle("open"); };
   document.getElementById("markRead").onclick = markAllRead;
@@ -1198,9 +1277,9 @@ function wire() {
   };
 
   document.body.addEventListener("click", e => {
-    const t = e.target.closest("[data-add],[data-inc],[data-dec],[data-rm],[data-cat],[data-restock],[data-advance],[data-cp-toggle],[data-cp-del],[data-edit],[data-track-order]");
+    const t = e.target.closest("[data-add],[data-inc],[data-dec],[data-rm],[data-cat],[data-restock],[data-advance],[data-cp-toggle],[data-cp-del],[data-edit],[data-track-order],[data-tryon],[data-size]");
     if (!t) return;
-    if (t.dataset.add) addToCart(t.dataset.add);
+    if (t.dataset.add) addToCart(t.dataset.add, selSize[t.dataset.add]);
     else if (t.dataset.inc) setQty(t.dataset.inc, (cart[t.dataset.inc] || 0) + 1);
     else if (t.dataset.dec) setQty(t.dataset.dec, (cart[t.dataset.dec] || 0) - 1);
     else if (t.dataset.rm) setQty(t.dataset.rm, 0);
@@ -1211,6 +1290,8 @@ function wire() {
     else if (t.dataset.cpDel) deleteCoupon(t.dataset.cpDel);
     else if (t.dataset.edit) openProductModal(t.dataset.edit);
     else if (t.dataset.trackOrder) { document.getElementById("accountPanel").classList.remove("open"); switchView("track"); document.getElementById("trackInput").value = t.dataset.trackOrder; doTrack(); }
+    else if (t.dataset.tryon) openTryon(t.dataset.tryon);
+    else if (t.dataset.size) { const [id, s] = t.dataset.size.split("::"); selSize[id] = s; renderProducts(); }
   });
   document.body.addEventListener("change", e => {
     if (e.target.dataset.stock) updateStock(e.target.dataset.stock, e.target.value);
@@ -1225,7 +1306,7 @@ function wire() {
     document.querySelectorAll("#adminSubtabs button").forEach(x => x.setAttribute("aria-selected", x === b));
     ["dash", "inv", "orders", "coupons"].forEach(s => document.getElementById("sub-" + s).hidden = s !== b.dataset.sub);
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); closeModal("checkoutModal"); closeModal("addModal"); closeModal("couponModal"); closeModal("authModal"); document.getElementById("notifPanel").classList.remove("open"); document.getElementById("accountPanel").classList.remove("open"); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); closeModal("checkoutModal"); closeModal("addModal"); closeModal("couponModal"); closeModal("authModal"); closeModal("tryonModal"); document.getElementById("notifPanel").classList.remove("open"); document.getElementById("accountPanel").classList.remove("open"); } });
 }
 
 /* ---- boot ---- */

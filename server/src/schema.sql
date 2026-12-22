@@ -97,3 +97,9 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS user_id BIGINT;
 
 -- Product image (stored as a data URI or external URL).
 ALTER TABLE products ADD COLUMN IF NOT EXISTS image TEXT;
+
+-- Optional size variants, stored comma-separated (e.g. 'S,M,L,XL'). Used by Clothing.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS sizes TEXT;
+
+-- Chosen size recorded on each order line (nullable).
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS size TEXT;

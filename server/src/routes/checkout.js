@@ -43,15 +43,26 @@ router.post("/", authOptional, async (req, res, next) => {
       );
       const byId = new Map(products.map((p) => [p.id, p]));
 
-      const lineItems = [];
+      // A product may appear more than once (different sizes), so check stock on
+      // the aggregate quantity per product.
+      const needed = new Map();
       for (const it of items) {
         const p = byId.get(it.productId);
         const qty = Math.floor(Number(it.qty) || 0);
         if (!p) throw httpError(400, `Unknown product in cart`);
         if (qty <= 0) throw httpError(400, `Invalid quantity for ${p.name}`);
-        if (p.stock < qty) throw httpError(409, `Only ${p.stock} ${p.unit} of ${p.name} left in stock`);
-        lineItems.push({ product: p, qty, price: p.price }); // price comes from DB, never the client
+        needed.set(p.id, (needed.get(p.id) || 0) + qty);
       }
+      for (const [pid, qty] of needed) {
+        const p = byId.get(pid);
+        if (p.stock < qty) throw httpError(409, `Only ${p.stock} ${p.unit} of ${p.name} left in stock`);
+      }
+      const lineItems = items.map((it) => ({
+        product: byId.get(it.productId),
+        qty: Math.floor(Number(it.qty) || 0),
+        price: byId.get(it.productId).price, // price comes from DB, never the client
+        size: it.size ? String(it.size).slice(0, 20) : null,
+      }));
 
       const subtotal = lineItems.reduce((t, li) => t + li.price * li.qty, 0);
 
@@ -87,9 +98,9 @@ router.post("/", authOptional, async (req, res, next) => {
 
       for (const li of lineItems) {
         await client.query(
-          `INSERT INTO order_items (order_id, product_id, name, unit, qty, price)
-           VALUES ($1,$2,$3,$4,$5,$6)`,
-          [id, li.product.id, li.product.name, li.product.unit, li.qty, li.price]
+          `INSERT INTO order_items (order_id, product_id, name, unit, qty, price, size)
+           VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+          [id, li.product.id, li.product.name, li.product.unit, li.qty, li.price, li.size]
         );
         await client.query(`UPDATE products SET stock = stock - $1 WHERE id = $2`, [li.qty, li.product.id]);
       }

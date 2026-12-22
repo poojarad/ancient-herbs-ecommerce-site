@@ -27,7 +27,7 @@ async function loadOrder(id) {
     provider: o.payment_provider,
     eta: o.eta,
     placedAt: o.placed_at,
-    items: items.map((i) => ({ productId: i.product_id, name: i.name, unit: i.unit, qty: i.qty, price: i.price })),
+    items: items.map((i) => ({ productId: i.product_id, name: i.name, unit: i.unit, qty: i.qty, price: i.price, size: i.size || null })),
     history: events.map((e) => ({ status: e.status, at: e.at })),
   };
 }

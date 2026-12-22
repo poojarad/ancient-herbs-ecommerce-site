@@ -2,7 +2,7 @@
 
 export const STATUSES = ["Placed", "Packed", "Shipped", "Out for delivery", "Delivered"];
 
-export const CATEGORIES = ["Raw Herbs", "Skincare", "Haircare", "Formulations"];
+export const CATEGORIES = ["Raw Herbs", "Skincare", "Haircare", "Formulations", "Clothing"];
 
 export const FREE_SHIPPING_THRESHOLD = 1500; // rupees
 export const SHIPPING_FEE = 79; // rupees

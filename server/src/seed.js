@@ -22,9 +22,9 @@ export async function ensureAdmin() {
   console.log(`  owner account ready for ${email}`);
 }
 
-const P = (name, latin, category, price, unit, stock, reorder, description) => ({
+const P = (name, latin, category, price, unit, stock, reorder, description, sizes = null) => ({
   id: crypto.randomUUID().slice(0, 8),
-  name, latin, category, price, unit, stock, reorder_point: reorder, description,
+  name, latin, category, price, unit, stock, reorder_point: reorder, description, sizes,
 });
 
 export const SEED_PRODUCTS = [
@@ -46,6 +46,9 @@ export const SEED_PRODUCTS = [
   P("Bakuchiol Extract 10%", "Psoralea corylifolia", "Formulations", 1890, "15ml", 6, 8, "Babchi-derived retinol alternative for actives and serums."),
   P("Tamanu Oil, Cold-Pressed", "Calophyllum inophyllum", "Formulations", 720, "50ml", 41, 10, "Deep green repairing oil for scar, blemish and barrier care."),
   P("Vetiver Hydrosol", "Chrysopogon zizanioides", "Formulations", 380, "100ml", 58, 15, "Earthy cooling floral water for toners and mists."),
+  P("Herbal-Dyed Cotton Kurta", "", "Clothing", 1450, "piece", 40, 10, "Breathable cotton kurta, plant-dyed with indigo and madder root.", "S,M,L,XL"),
+  P("Organic Cotton Tee", "", "Clothing", 890, "piece", 75, 20, "Soft organic cotton tee in herbal-dyed earthy tones.", "S,M,L,XL,XXL"),
+  P("Ayurvedic Cotton Scarf", "", "Clothing", 650, "piece", 60, 15, "Lightweight scarf dyed with turmeric and pomegranate rind.", "Free size"),
 ];
 
 export async function seedIfEmpty({ force = false } = {}) {
@@ -58,9 +61,9 @@ export async function seedIfEmpty({ force = false } = {}) {
 
   for (const p of SEED_PRODUCTS) {
     await query(
-      `INSERT INTO products (id, name, latin, category, description, unit, price, stock, reorder_point)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [p.id, p.name, p.latin, p.category, p.description, p.unit, p.price, p.stock, p.reorder_point]
+      `INSERT INTO products (id, name, latin, category, description, unit, price, stock, reorder_point, sizes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [p.id, p.name, p.latin, p.category, p.description, p.unit, p.price, p.stock, p.reorder_point, p.sizes]
     );
   }
   await query(
