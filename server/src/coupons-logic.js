@@ -13,7 +13,7 @@ export function evaluateCoupon(coupon, subtotal) {
   if (coupon.usage_limit != null && coupon.used_count >= coupon.usage_limit)
     return { ok: false, reason: "This coupon has reached its usage limit" };
   if (subtotal < coupon.min_subtotal)
-    return { ok: false, reason: `Add ₹${coupon.min_subtotal - subtotal} more to use this coupon` };
+    return { ok: false, reason: `Add AED ${coupon.min_subtotal - subtotal} more to use this coupon` };
 
   let discount = coupon.type === "percent"
     ? Math.round((subtotal * coupon.value) / 100)

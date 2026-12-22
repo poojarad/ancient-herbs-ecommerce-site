@@ -18,11 +18,14 @@ router.get("/", async (req, res, next) => {
     const days = req.query.days != null ? Math.floor(Number(req.query.days)) : 30;
     const since = sinceFor(days);
 
-    const [totals, units, byDay, byCategory, topProducts, statusRows, coupons, custAgg, regUsers, newUsers] = await Promise.all([
+    const [totals, units, cogsRow, byDay, byCategory, topProducts, statusRows, coupons, custAgg, regUsers, newUsers] = await Promise.all([
       query(`SELECT COUNT(*)::int orders, COALESCE(SUM(total),0)::int revenue, COALESCE(SUM(discount),0)::int discounts
                FROM orders WHERE placed_at >= $1`, [since]),
       query(`SELECT COALESCE(SUM(i.qty),0)::int units
                FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.placed_at >= $1`, [since]),
+      query(`SELECT COALESCE(SUM(i.qty * p.cost),0)::int cogs
+               FROM order_items i JOIN orders o ON o.id = i.order_id JOIN products p ON p.id = i.product_id
+               WHERE o.placed_at >= $1 AND p.cost IS NOT NULL`, [since]),
       query(`SELECT to_char(date_trunc('day', placed_at),'YYYY-MM-DD') d, COUNT(*)::int orders, COALESCE(SUM(total),0)::int revenue
                FROM orders WHERE placed_at >= $1 GROUP BY d ORDER BY d`, [since]),
       query(`SELECT COALESCE(p.category,'Other') category, SUM(i.qty)::int units, SUM(i.qty*i.price)::int revenue
@@ -46,6 +49,9 @@ router.get("/", async (req, res, next) => {
     const t = totals.rows[0];
     const orders = t.orders;
     const aov = orders ? Math.round(t.revenue / orders) : 0;
+    const cogs = cogsRow.rows[0].cogs;
+    const grossProfit = t.revenue - cogs;
+    const marginPct = t.revenue ? Math.round((grossProfit / t.revenue) * 100) : 0;
 
     // Fill a continuous day series for a fixed window.
     let series = byDay.rows;
@@ -61,7 +67,7 @@ router.get("/", async (req, res, next) => {
 
     res.json({
       days,
-      totals: { orders, revenue: t.revenue, discounts: t.discounts, aov, units: units.rows[0].units },
+      totals: { orders, revenue: t.revenue, discounts: t.discounts, aov, units: units.rows[0].units, cogs, grossProfit, marginPct },
       byDay: series,
       byCategory: byCategory.rows,
       topProducts: topProducts.rows,

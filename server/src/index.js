@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 
 import { waitForDb, migrate, pool } from "./db.js";
-import { seedIfEmpty, ensureAdmin } from "./seed.js";
+import { seedIfEmpty, ensureAdmin, ensureSampleDresses } from "./seed.js";
 import { sseHandler } from "./events.js";
 import { paymentProvider } from "./payment.js";
 
@@ -14,6 +14,7 @@ import orders from "./routes/orders.js";
 import checkout from "./routes/checkout.js";
 import coupons from "./routes/coupons.js";
 import analytics from "./routes/analytics.js";
+import recommendations from "./routes/recommendations.js";
 import meta from "./routes/meta.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +33,7 @@ app.use("/api/orders", orders);
 app.use("/api/checkout", checkout);
 app.use("/api/coupons", coupons);
 app.use("/api/analytics", analytics);
+app.use("/api/recommendations", recommendations);
 app.use("/api", meta);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
@@ -50,6 +52,7 @@ async function start() {
   await waitForDb();
   await migrate();
   await seedIfEmpty();
+  await ensureSampleDresses();
   await ensureAdmin();
   app.listen(PORT, () => {
     console.log(`\n  ➜  Store + API ready at http://localhost:${PORT}`);

@@ -20,6 +20,7 @@ const serialize = (r) => ({
   reorderPoint: r.reorder_point,
   image: r.image || null,
   sizes: r.sizes ? r.sizes.split(",").map((s) => s.trim()).filter(Boolean) : [],
+  cost: r.cost == null ? null : r.cost,
   createdAt: r.created_at,
 });
 
@@ -66,19 +67,20 @@ router.get("/:id", async (req, res, next) => {
 // POST /api/products  (back office: add product)
 router.post("/", requireAdmin, async (req, res, next) => {
   try {
-    const { name, latin = "", category, description = "", unit = "unit", price, stock = 0, image = null, sizes = null } = req.body || {};
+    const { name, latin = "", category, description = "", unit = "unit", price, stock = 0, image = null, sizes = null, cost = null } = req.body || {};
     if (!name || !category) return res.status(400).json({ error: "name and category are required" });
     if (!CATEGORIES.includes(category)) return res.status(400).json({ error: "unknown category" });
     const priceN = Number(price), stockN = Math.max(0, Math.floor(Number(stock) || 0));
     if (!(priceN > 0)) return res.status(400).json({ error: "price must be a positive number" });
     if (image && String(image).length > 2_000_000) return res.status(413).json({ error: "image is too large (keep it under ~1.5MB)" });
+    const costN = cost === null || cost === "" ? null : Math.max(0, Math.floor(Number(cost) || 0));
 
     const id = crypto.randomUUID().slice(0, 8);
     const reorder = Math.max(5, Math.round(stockN * 0.25));
     const { rows } = await query(
-      `INSERT INTO products (id, name, latin, category, description, unit, price, stock, reorder_point, image, sizes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
-      [id, name.trim(), latin.trim(), category, description.trim() || "House-milled apothecary material.", unit.trim() || "unit", Math.round(priceN), stockN, reorder, image || null, normSizes(sizes)]
+      `INSERT INTO products (id, name, latin, category, description, unit, price, stock, reorder_point, image, sizes, cost)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+      [id, name.trim(), latin.trim(), category, description.trim() || "House-milled apothecary material.", unit.trim() || "unit", Math.round(priceN), stockN, reorder, image || null, normSizes(sizes), costN]
     );
     await pushNotification("stock", `New product added: ${name.trim()}.`);
     broadcast("products:changed", { id });
@@ -91,7 +93,7 @@ router.patch("/:id", requireAdmin, async (req, res, next) => {
   try {
     const fields = [];
     const params = [];
-    for (const [key, col] of Object.entries({ stock: "stock", price: "price", reorderPoint: "reorder_point" })) {
+    for (const [key, col] of Object.entries({ stock: "stock", price: "price", reorderPoint: "reorder_point", cost: "cost" })) {
       if (req.body[key] != null) {
         params.push(Math.max(0, Math.floor(Number(req.body[key]) || 0)));
         fields.push(`${col} = $${params.length}`);

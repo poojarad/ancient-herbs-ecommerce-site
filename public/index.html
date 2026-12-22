@@ -167,6 +167,20 @@ header.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;
 .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.9rem}
 .row.total{font-size:1.1rem;font-weight:700;margin:10px 0 14px}
 .row.total b{font-family:var(--serif)}
+.cart-recs{padding:0 20px}
+.cart-recs:empty{display:none}
+.cart-recs h5{font-family:var(--sans);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 10px}
+.rec-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.rec{flex:0 0 118px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.rec .rt{height:66px;display:grid;place-items:center;border-bottom:1px solid var(--line)}
+.rec .rt svg{width:40px;height:40px}
+.rec .rt img{width:100%;height:100%;object-fit:cover}
+.rec .ri{padding:7px 8px}
+.rec .ri b{font-size:.75rem;font-weight:600;display:block;line-height:1.2;margin-bottom:5px;min-height:2.4em;overflow:hidden}
+.rec .rp{display:flex;justify-content:space-between;align-items:center}
+.rec .rp span{font-size:.78rem;font-weight:700}
+.rec .rp button{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:7px;width:26px;height:26px;font-size:1.05rem;line-height:1;cursor:pointer}
+.rec .rp button:hover{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
 .empty{text-align:center;color:var(--muted);padding:50px 24px}
 .empty svg{opacity:.5;margin-bottom:12px}
 
@@ -478,6 +492,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
 <aside class="drawer" id="drawer" aria-label="Shopping cart" aria-hidden="true">
   <header><h3>Your basket</h3><button class="closex" id="cartClose" aria-label="Close cart">&times;</button></header>
   <div class="cart-items" id="cartItems"></div>
+  <div class="cart-recs" id="cartRecs"></div>
   <div class="cart-foot" id="cartFoot"></div>
 </aside>
 
@@ -514,9 +529,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
         <div><label for="np-unit">Sold per (unit)</label><input id="np-unit" list="unitOptions" placeholder="100g" value="100g"><datalist id="unitOptions"><option>50g</option><option>100g</option><option>250g</option><option>500g</option><option>1kg</option><option>10ml</option><option>50ml</option><option>100ml</option><option>piece</option></datalist></div>
       </div>
       <div class="field two">
-        <div><label for="np-price">Price ₹ (per unit)</label><input id="np-price" type="number" min="0" placeholder="420"><div class="err">Enter a price</div></div>
+        <div><label for="np-price">Price AED (per unit)</label><input id="np-price" type="number" min="0" placeholder="120"><div class="err">Enter a price</div></div>
         <div><label for="np-stock">Stock</label><input id="np-stock" type="number" min="0" placeholder="60"><div class="err">Enter stock</div></div>
       </div>
+      <div class="field"><label for="np-cost">Cost price AED (optional — enables margin reports)</label><input id="np-cost" type="number" min="0" placeholder="e.g. 70"></div>
       <div class="field"><label for="np-desc">Short description</label><textarea id="np-desc" rows="2" placeholder="What it's used for…"></textarea></div>
       <div class="field"><label for="np-sizes">Sizes (comma-separated, optional — for clothing)</label><input id="np-sizes" placeholder="S, M, L, XL"></div>
       <div class="field"><label for="np-image">Product image</label>
@@ -538,12 +554,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
     <div class="modal-body">
       <div class="field"><label for="cp-code">Code</label><input id="cp-code" placeholder="e.g. SAVE15" style="text-transform:uppercase"><div class="err">Enter a code</div></div>
       <div class="field two">
-        <div><label for="cp-type">Type</label><select id="cp-type"><option value="percent">Percent %</option><option value="flat">Flat ₹</option></select></div>
+        <div><label for="cp-type">Type</label><select id="cp-type"><option value="percent">Percent %</option><option value="flat">Flat AED</option></select></div>
         <div><label for="cp-value">Value</label><input id="cp-value" type="number" min="1" placeholder="15"><div class="err">Enter a value</div></div>
       </div>
       <div class="field two">
-        <div><label for="cp-min">Min order (₹)</label><input id="cp-min" type="number" min="0" placeholder="0"></div>
-        <div><label for="cp-cap">Max discount (₹, optional)</label><input id="cp-cap" type="number" min="0" placeholder=""></div>
+        <div><label for="cp-min">Min order (AED)</label><input id="cp-min" type="number" min="0" placeholder="0"></div>
+        <div><label for="cp-cap">Max discount (AED, optional)</label><input id="cp-cap" type="number" min="0" placeholder=""></div>
       </div>
       <div class="field"><label for="cp-limit">Usage limit (optional)</label><input id="cp-limit" type="number" min="1" placeholder="unlimited"></div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px">
@@ -594,7 +610,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
 <script>
 "use strict";
 const API = "/api";
-const money = n => "₹" + Number(n || 0).toLocaleString("en-IN");
+const money = n => "AED " + Number(n || 0).toLocaleString("en-AE");
 const STATUSES = ["Placed", "Packed", "Shipped", "Out for delivery", "Delivered"];
 const CATS = ["Raw Herbs", "Skincare", "Haircare", "Formulations", "Clothing"];
 const CATCOLOR = { "Raw Herbs": "var(--primary)", "Skincare": "var(--accent)", "Haircare": "#6a8f52", "Formulations": "#4a7c74", "Clothing": "#9c6d4e" };
@@ -723,7 +739,7 @@ function renderCart() {
     box.innerHTML = `<div class="empty">
       <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
       <p>Your basket is empty.</p></div>`;
-    foot.innerHTML = ""; return;
+    foot.innerHTML = ""; maybeLoadRecs(); return;
   }
   box.innerHTML = items.map(({ key, p, q, size }) => `
     <div class="citem">
@@ -748,6 +764,27 @@ function renderCart() {
     <div class="row total"><span>Total</span><b class="tnum">${money(sub + ship)}</b></div>
     <button class="btn primary" id="checkoutBtn" style="width:100%">Checkout · ${money(sub + ship)}</button>`;
   document.getElementById("checkoutBtn").onclick = openCheckout;
+  maybeLoadRecs();
+}
+function maybeLoadRecs() {
+  const box = document.getElementById("cartRecs");
+  if (!box) return;
+  if (document.getElementById("drawer").classList.contains("open")) loadCartRecs();
+  else box.innerHTML = "";
+}
+async function loadCartRecs() {
+  const box = document.getElementById("cartRecs");
+  const ids = cartList().map(x => x.p.id).join(",");
+  try {
+    const recs = await apiReq("GET", "/recommendations?limit=6" + (ids ? "&ids=" + encodeURIComponent(ids) : ""));
+    if (!recs.length) { box.innerHTML = ""; return; }
+    const title = ids ? "Frequently bought together" : "Popular picks";
+    box.innerHTML = `<h5>${title}</h5><div class="rec-row">${recs.map(p => `
+      <div class="rec">
+        <div class="rt">${p.image ? `<img src="${p.image}" alt="">` : motif(p.category)}</div>
+        <div class="ri"><b>${p.name}</b><div class="rp"><span class="tnum">${money(p.price)}</span><button data-rec-add="${p.id}" aria-label="Add ${p.name}">+</button></div></div>
+      </div>`).join("")}</div>`;
+  } catch (e) { box.innerHTML = ""; }
 }
 
 /* ---- products ---- */
@@ -1093,6 +1130,7 @@ function openProductModal(id) {
   document.getElementById("np-unit").value = p ? p.unit : "100g";
   document.getElementById("np-price").value = p ? p.price : "";
   document.getElementById("np-stock").value = p ? p.stock : "";
+  document.getElementById("np-cost").value = p && p.cost != null ? p.cost : "";
   document.getElementById("np-desc").value = p ? (p.description || "") : "";
   document.getElementById("np-sizes").value = p ? (p.sizes || []).join(", ") : "";
   document.getElementById("np-image").value = "";
@@ -1119,6 +1157,8 @@ async function saveProduct() {
     price, stock, description: document.getElementById("np-desc").value.trim(),
     sizes: document.getElementById("np-sizes").value,
   };
+  const costVal = document.getElementById("np-cost").value;
+  if (costVal !== "") payload.cost = +costVal;
   try {
     if (editingId) {
       if (npImageChanged) payload.image = npImage || "";
@@ -1210,7 +1250,7 @@ function barChart(series) {
 }
 function renderAnalytics(a) {
   const t = a.totals;
-  const kpis = [["Revenue", money(t.revenue), "good"], ["Orders", t.orders, ""], ["Avg order value", money(t.aov), ""], ["Units sold", t.units, ""], ["Discounts given", money(t.discounts), "warn"], ["Repeat buyers", a.customers.repeat, ""]];
+  const kpis = [["Revenue", money(t.revenue), "good"], ["Orders", t.orders, ""], ["Avg order value", money(t.aov), ""], ["Units sold", t.units, ""], ["Discounts given", money(t.discounts), "warn"], ["Gross margin", t.cogs > 0 ? money(t.grossProfit) + " · " + t.marginPct + "%" : "— add costs", t.cogs > 0 ? "good" : ""], ["Repeat buyers", a.customers.repeat, ""]];
   const catMax = Math.max(1, ...a.byCategory.map(c => c.revenue));
   document.getElementById("anBody").innerHTML = `
     <div class="stats">${kpis.map(([k, v, tone]) => `<div class="stat"><div class="k">${k}</div><div class="v tnum ${tone}">${v}</div></div>`).join("")}</div>
@@ -1309,7 +1349,7 @@ function switchView(v) {
 }
 function openModal(id) { document.getElementById(id).classList.add("open"); }
 function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-function openDrawer() { document.getElementById("drawer").classList.add("open"); document.getElementById("scrim").classList.add("open"); document.getElementById("drawer").setAttribute("aria-hidden", "false"); }
+function openDrawer() { document.getElementById("drawer").classList.add("open"); document.getElementById("scrim").classList.add("open"); document.getElementById("drawer").setAttribute("aria-hidden", "false"); loadCartRecs(); }
 function closeDrawer() { document.getElementById("drawer").classList.remove("open"); document.getElementById("scrim").classList.remove("open"); document.getElementById("drawer").setAttribute("aria-hidden", "true"); }
 
 /* ---- live updates ---- */
@@ -1365,9 +1405,10 @@ function wire() {
   };
 
   document.body.addEventListener("click", e => {
-    const t = e.target.closest("[data-add],[data-inc],[data-dec],[data-rm],[data-cat],[data-restock],[data-advance],[data-cp-toggle],[data-cp-del],[data-edit],[data-track-order],[data-tryon],[data-size]");
+    const t = e.target.closest("[data-add],[data-inc],[data-dec],[data-rm],[data-cat],[data-restock],[data-advance],[data-cp-toggle],[data-cp-del],[data-edit],[data-track-order],[data-tryon],[data-size],[data-rec-add]");
     if (!t) return;
     if (t.dataset.add) addToCart(t.dataset.add, selSize[t.dataset.add]);
+    else if (t.dataset.recAdd) { const rp = prod(t.dataset.recAdd); addToCart(t.dataset.recAdd, rp && rp.sizes && rp.sizes.length ? rp.sizes[0] : undefined); }
     else if (t.dataset.inc) setQty(t.dataset.inc, (cart[t.dataset.inc] || 0) + 1);
     else if (t.dataset.dec) setQty(t.dataset.dec, (cart[t.dataset.dec] || 0) - 1);
     else if (t.dataset.rm) setQty(t.dataset.rm, 0);

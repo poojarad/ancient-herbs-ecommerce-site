@@ -22,10 +22,18 @@ export async function ensureAdmin() {
   console.log(`  owner account ready for ${email}`);
 }
 
-const P = (name, latin, category, price, unit, stock, reorder, description, sizes = null) => ({
+const P = (name, latin, category, price, unit, stock, reorder, description, sizes = null, cost = null) => ({
   id: crypto.randomUUID().slice(0, 8),
-  name, latin, category, price, unit, stock, reorder_point: reorder, description, sizes,
+  name, latin, category, price, unit, stock, reorder_point: reorder, description, sizes, cost,
 });
+
+// Women's dresses — also added to existing databases by ensureSampleDresses().
+export const SAMPLE_DRESSES = [
+  { name: "Indigo Block-Print Maxi Dress", price: 260, stock: 35, reorder: 8, sizes: "XS,S,M,L,XL", cost: 150, desc: "Flowing cotton maxi, hand block-printed with natural indigo." },
+  { name: "Madder-Dyed Wrap Dress", price: 230, stock: 30, reorder: 8, sizes: "S,M,L,XL", cost: 130, desc: "Elegant wrap dress dyed with madder root, in breathable cotton." },
+  { name: "Turmeric Linen Shift Dress", price: 210, stock: 28, reorder: 8, sizes: "XS,S,M,L", cost: 120, desc: "Minimal linen shift in warm, turmeric-dyed tones." },
+  { name: "Pomegranate A-Line Dress", price: 245, stock: 25, reorder: 8, sizes: "S,M,L,XL", cost: 140, desc: "A-line dress coloured with pomegranate-rind botanical dye." },
+];
 
 export const SEED_PRODUCTS = [
   P("Manjistha Root Powder", "Rubia cordifolia", "Raw Herbs", 460, "100g", 72, 15, "Prized brightening root for uneven tone and clarifying masks."),
@@ -49,6 +57,7 @@ export const SEED_PRODUCTS = [
   P("Herbal-Dyed Cotton Kurta", "", "Clothing", 1450, "piece", 40, 10, "Breathable cotton kurta, plant-dyed with indigo and madder root.", "S,M,L,XL"),
   P("Organic Cotton Tee", "", "Clothing", 890, "piece", 75, 20, "Soft organic cotton tee in herbal-dyed earthy tones.", "S,M,L,XL,XXL"),
   P("Ayurvedic Cotton Scarf", "", "Clothing", 650, "piece", 60, 15, "Lightweight scarf dyed with turmeric and pomegranate rind.", "Free size"),
+  ...SAMPLE_DRESSES.map((d) => P(d.name, "", "Clothing", d.price, "piece", d.stock, d.reorder, d.desc, d.sizes, d.cost)),
 ];
 
 export async function seedIfEmpty({ force = false } = {}) {
@@ -61,9 +70,9 @@ export async function seedIfEmpty({ force = false } = {}) {
 
   for (const p of SEED_PRODUCTS) {
     await query(
-      `INSERT INTO products (id, name, latin, category, description, unit, price, stock, reorder_point, sizes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [p.id, p.name, p.latin, p.category, p.description, p.unit, p.price, p.stock, p.reorder_point, p.sizes]
+      `INSERT INTO products (id, name, latin, category, description, unit, price, stock, reorder_point, sizes, cost)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [p.id, p.name, p.latin, p.category, p.description, p.unit, p.price, p.stock, p.reorder_point, p.sizes, p.cost]
     );
   }
   await query(
@@ -77,6 +86,20 @@ export async function seedIfEmpty({ force = false } = {}) {
     `INSERT INTO notifications (type, text) VALUES ('system', 'Stockroom seeded with ${SEED_PRODUCTS.length} Ancient Herbs materials and 3 coupons.')`
   );
   console.log(`  seeded ${SEED_PRODUCTS.length} products and demo coupons`);
+}
+
+// Add women's dresses to an existing catalogue (idempotent — keyed on the first name).
+export async function ensureSampleDresses() {
+  const { rows } = await query("SELECT 1 FROM products WHERE name = $1 LIMIT 1", [SAMPLE_DRESSES[0].name]);
+  if (rows.length) return;
+  for (const d of SAMPLE_DRESSES) {
+    await query(
+      `INSERT INTO products (id, name, latin, category, description, unit, price, stock, reorder_point, sizes, cost)
+       VALUES ($1,$2,'','Clothing',$3,'piece',$4,$5,$6,$7,$8)`,
+      [crypto.randomUUID().slice(0, 8), d.name, d.desc, d.price, d.stock, d.reorder, d.sizes, d.cost]
+    );
+  }
+  console.log("  added women's dresses to the catalogue");
 }
 
 // Allow running directly:  node src/seed.js [--force]

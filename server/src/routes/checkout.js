@@ -110,7 +110,7 @@ router.post("/", authOptional, async (req, res, next) => {
 
     await pushNotification(
       "order",
-      `Order ${result.id} placed — ${result.lineItems.length} item${result.lineItems.length > 1 ? "s" : ""}, ₹${result.total}.`,
+      `Order ${result.id} placed — ${result.lineItems.length} item${result.lineItems.length > 1 ? "s" : ""}, AED ${result.total}.`,
       result.id
     );
     for (const li of result.lineItems) {

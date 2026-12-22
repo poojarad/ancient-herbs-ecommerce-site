@@ -101,5 +101,8 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS image TEXT;
 -- Optional size variants, stored comma-separated (e.g. 'S,M,L,XL'). Used by Clothing.
 ALTER TABLE products ADD COLUMN IF NOT EXISTS sizes TEXT;
 
+-- Optional purchase cost (for gross-margin reporting).
+ALTER TABLE products ADD COLUMN IF NOT EXISTS cost INTEGER;
+
 -- Chosen size recorded on each order line (nullable).
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS size TEXT;
