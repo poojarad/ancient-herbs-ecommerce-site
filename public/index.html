@@ -419,6 +419,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
           <button data-sub="orders" aria-selected="false">Orders</button>
           <button data-sub="coupons" aria-selected="false">Coupons</button>
           <button data-sub="analytics" aria-selected="false">Analytics</button>
+          <button data-sub="customers" aria-selected="false">Customers</button>
         </div>
       </div>
 
@@ -477,6 +478,20 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
           </div>
         </div>
         <div id="anBody"></div>
+      </div>
+
+      <div id="sub-customers" hidden>
+        <div class="stats" id="custStats" style="margin-bottom:16px"></div>
+        <div class="search" style="max-width:320px;margin-bottom:14px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="custSearch" type="search" placeholder="Search name or email…" aria-label="Search customers">
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Customer</th><th>Segment</th><th>Orders</th><th>Lifetime value</th><th>Last order</th></tr></thead>
+            <tbody id="custBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </section>
@@ -581,6 +596,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;
       </div>
       <div id="authBody"></div>
     </div>
+  </div>
+</div>
+
+<!-- Customer detail modal -->
+<div class="modal" id="customerModal">
+  <div class="modal-card">
+    <header><h3 id="custTitle">Customer</h3><button class="closex" id="custClose" aria-label="Close">&times;</button></header>
+    <div class="modal-body" id="custDetail"></div>
   </div>
 </div>
 
@@ -1233,6 +1256,52 @@ async function openAccountPanel() {
   } catch (e) { list.innerHTML = `<div class="empty" style="padding:24px">${e.message}</div>`; }
 }
 
+/* ---- customers (admin) ---- */
+let adminCustomers = [];
+const segColor = (seg) => seg === "High value" ? "var(--good)" : seg === "Repeat" ? "var(--primary)" : seg === "New" ? "var(--accent)" : "var(--muted)";
+async function loadCustomers() {
+  document.getElementById("custBody").innerHTML = `<tr><td colspan="5"><div class="empty" style="padding:30px">Loading…</div></td></tr>`;
+  try { adminCustomers = await apiReq("GET", "/customers"); renderCustomers(); }
+  catch (e) { document.getElementById("custBody").innerHTML = `<tr><td colspan="5"><div class="empty" style="padding:30px">${e.message}</div></td></tr>`; }
+}
+function renderCustomers() {
+  const q = (document.getElementById("custSearch").value || "").toLowerCase();
+  const list = adminCustomers.filter(c => !q || (c.name + " " + c.email).toLowerCase().includes(q));
+  const total = adminCustomers.length;
+  const repeat = adminCustomers.filter(c => c.orders >= 2).length;
+  const high = adminCustomers.filter(c => c.segment === "High value").length;
+  const inactive = adminCustomers.filter(c => c.inactive).length;
+  document.getElementById("custStats").innerHTML = [["Customers", total, ""], ["Repeat buyers", repeat, ""], ["High value", high, "good"], ["Inactive", inactive, inactive ? "warn" : ""]]
+    .map(([k, v, t]) => `<div class="stat"><div class="k">${k}</div><div class="v tnum ${t}">${v}</div></div>`).join("");
+  const body = document.getElementById("custBody");
+  if (!list.length) { body.innerHTML = `<tr><td colspan="5"><div class="empty" style="padding:30px">No customers${q ? " match" : " yet"}.</div></td></tr>`; return; }
+  body.innerHTML = list.map(c => `
+    <tr style="cursor:pointer" data-cust="${c.id}">
+      <td><b>${c.name}</b><div style="color:var(--muted);font-size:.76rem">${c.email}</div></td>
+      <td><span class="sev" style="color:${segColor(c.segment)};background:color-mix(in srgb, ${segColor(c.segment)} 15%, transparent)">${c.segment}</span>${c.inactive ? ` <span class="sev low">inactive</span>` : ""}</td>
+      <td class="tnum">${c.orders}</td>
+      <td class="tnum">${money(c.spent)}</td>
+      <td style="color:var(--muted);font-size:.82rem">${c.lastOrderAt ? timeAgo(c.lastOrderAt) : "—"}</td>
+    </tr>`).join("");
+}
+async function openCustomer(id) {
+  openModal("customerModal");
+  document.getElementById("custDetail").innerHTML = `<div class="empty" style="padding:30px">Loading…</div>`;
+  try {
+    const { customer: c, orders } = await apiReq("GET", "/customers/" + id);
+    document.getElementById("custTitle").textContent = c.name;
+    document.getElementById("custDetail").innerHTML = `
+      <div style="color:var(--muted);font-size:.86rem;margin-bottom:14px">${c.email}${c.phone ? " · " + c.phone : ""} · joined ${new Date(c.createdAt).toLocaleDateString('en-AE', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+      <div class="stats" style="margin-bottom:16px">
+        <div class="stat"><div class="k">Segment</div><div class="v" style="font-size:1.1rem;color:${segColor(c.segment)}">${c.segment}</div></div>
+        <div class="stat"><div class="k">Orders</div><div class="v tnum">${c.orders}</div></div>
+        <div class="stat"><div class="k">Lifetime value</div><div class="v tnum good">${money(c.spent)}</div></div>
+      </div>
+      <h4 style="font-family:var(--sans);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px">Orders</h4>
+      ${orders.length ? orders.map(o => `<div class="oline"><span><b class="tnum">${o.id}</b> · ${o.statusLabel} <span style="color:var(--muted)">· ${new Date(o.placedAt).toLocaleDateString('en-AE', { day: 'numeric', month: 'short' })}</span></span><span class="tnum">${money(o.total)}</span></div>`).join("") : `<div class="empty" style="padding:20px">No orders yet.</div>`}`;
+  } catch (e) { document.getElementById("custDetail").innerHTML = `<div class="empty" style="padding:30px">${e.message}</div>`; }
+}
+
 /* ---- analytics ---- */
 function barChart(series) {
   const W = 680, H = 200, padL = 50, padB = 26, padT = 12, padR = 8;
@@ -1405,7 +1474,7 @@ function wire() {
   };
 
   document.body.addEventListener("click", e => {
-    const t = e.target.closest("[data-add],[data-inc],[data-dec],[data-rm],[data-cat],[data-restock],[data-advance],[data-cp-toggle],[data-cp-del],[data-edit],[data-track-order],[data-tryon],[data-size],[data-rec-add]");
+    const t = e.target.closest("[data-add],[data-inc],[data-dec],[data-rm],[data-cat],[data-restock],[data-advance],[data-cp-toggle],[data-cp-del],[data-edit],[data-track-order],[data-tryon],[data-size],[data-rec-add],[data-cust]");
     if (!t) return;
     if (t.dataset.add) addToCart(t.dataset.add, selSize[t.dataset.add]);
     else if (t.dataset.recAdd) { const rp = prod(t.dataset.recAdd); addToCart(t.dataset.recAdd, rp && rp.sizes && rp.sizes.length ? rp.sizes[0] : undefined); }
@@ -1421,6 +1490,7 @@ function wire() {
     else if (t.dataset.trackOrder) { document.getElementById("accountPanel").classList.remove("open"); switchView("track"); document.getElementById("trackInput").value = t.dataset.trackOrder; doTrack(); }
     else if (t.dataset.tryon) openTryon(t.dataset.tryon);
     else if (t.dataset.size) { const [id, s] = t.dataset.size.split("::"); selSize[id] = s; renderProducts(); }
+    else if (t.dataset.cust) openCustomer(t.dataset.cust);
   });
   document.body.addEventListener("change", e => {
     if (e.target.dataset.stock) updateStock(e.target.dataset.stock, e.target.value);
@@ -1433,13 +1503,17 @@ function wire() {
   document.getElementById("adminSubtabs").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     document.querySelectorAll("#adminSubtabs button").forEach(x => x.setAttribute("aria-selected", x === b));
-    ["dash", "inv", "orders", "coupons", "analytics"].forEach(s => document.getElementById("sub-" + s).hidden = s !== b.dataset.sub);
+    ["dash", "inv", "orders", "coupons", "analytics", "customers"].forEach(s => document.getElementById("sub-" + s).hidden = s !== b.dataset.sub);
     if (b.dataset.sub === "analytics") loadAnalytics();
+    if (b.dataset.sub === "customers") loadCustomers();
   });
   document.getElementById("anRange").addEventListener("change", loadAnalytics);
   document.getElementById("expOrders").onclick = () => downloadCsv("orders");
   document.getElementById("expProducts").onclick = () => downloadCsv("products");
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); closeModal("checkoutModal"); closeModal("addModal"); closeModal("couponModal"); closeModal("authModal"); closeModal("tryonModal"); document.getElementById("notifPanel").classList.remove("open"); document.getElementById("accountPanel").classList.remove("open"); } });
+  document.getElementById("custSearch").addEventListener("input", renderCustomers);
+  document.getElementById("custClose").onclick = () => closeModal("customerModal");
+  document.getElementById("customerModal").addEventListener("click", e => { if (e.target.id === "customerModal") closeModal("customerModal"); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); closeModal("checkoutModal"); closeModal("addModal"); closeModal("couponModal"); closeModal("authModal"); closeModal("tryonModal"); closeModal("customerModal"); document.getElementById("notifPanel").classList.remove("open"); document.getElementById("accountPanel").classList.remove("open"); } });
 }
 
 /* ---- boot ---- */

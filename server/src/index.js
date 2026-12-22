@@ -15,6 +15,7 @@ import checkout from "./routes/checkout.js";
 import coupons from "./routes/coupons.js";
 import analytics from "./routes/analytics.js";
 import recommendations from "./routes/recommendations.js";
+import customers from "./routes/customers.js";
 import meta from "./routes/meta.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -34,6 +35,7 @@ app.use("/api/checkout", checkout);
 app.use("/api/coupons", coupons);
 app.use("/api/analytics", analytics);
 app.use("/api/recommendations", recommendations);
+app.use("/api/customers", customers);
 app.use("/api", meta);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
