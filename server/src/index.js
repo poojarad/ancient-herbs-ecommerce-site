@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 
 import { waitForDb, migrate, pool } from "./db.js";
-import { seedIfEmpty, ensureAdmin, ensureSampleDresses } from "./seed.js";
+import { seedIfEmpty, ensureAdmin, ensureSampleDresses, ensureProductImages } from "./seed.js";
 import { sseHandler } from "./events.js";
 import { paymentProvider } from "./payment.js";
 
@@ -55,6 +55,7 @@ async function start() {
   await migrate();
   await seedIfEmpty();
   await ensureSampleDresses();
+  await ensureProductImages();
   await ensureAdmin();
   app.listen(PORT, () => {
     console.log(`\n  ➜  Store + API ready at http://localhost:${PORT}`);

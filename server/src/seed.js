@@ -102,6 +102,49 @@ export async function ensureSampleDresses() {
   console.log("  added women's dresses to the catalogue");
 }
 
+// Royalty-free product photos (Pexels License: free for commercial use, no
+// attribution required). Served from /public/img. Owner-uploaded images
+// (stored as data: URIs) are never overwritten — only null or managed /img/ ones.
+export const PRODUCT_IMAGES = {
+  "Manjistha Root Powder": "/img/6220707.jpg",
+  "Bhringraj Powder": "/img/7615621.jpg",
+  "Brahmi Powder": "/img/4198929.jpg",
+  "Amla Fruit Powder": "/img/1340116.jpg",
+  "Licorice Root Powder": "/img/6220709.jpg",
+  "Rose Petal Powder": "/img/31717499.jpg",
+  "Kaolin Clay, White": "/img/6167443.jpg",
+  "Rhassoul Clay": "/img/9775018.jpg",
+  "Sandalwood Powder": "/img/4198928.jpg",
+  "Hibiscus Petal Powder": "/img/28902716.jpg",
+  "Shikakai Powder": "/img/4198928.jpg",
+  "Reetha / Soapnut Powder": "/img/10487771.jpg",
+  "Fenugreek Seed Powder": "/img/10487771.jpg",
+  "Kumkumadi Oil Base": "/img/14535052.jpg",
+  "Bhringraj Hair Oil": "/img/8054393.jpg",
+  "Bakuchiol Extract 10%": "/img/30229014.jpg",
+  "Tamanu Oil, Cold-Pressed": "/img/35899861.jpg",
+  "Vetiver Hydrosol": "/img/12037266.jpg",
+  "Herbal-Dyed Cotton Kurta": "/img/4256573.jpg",
+  "Organic Cotton Tee": "/img/34156906.jpg",
+  "Ayurvedic Cotton Scarf": "/img/2171218.jpg",
+  "Indigo Block-Print Maxi Dress": "/img/14452579.jpg",
+  "Madder-Dyed Wrap Dress": "/img/12915247.jpg",
+  "Turmeric Linen Shift Dress": "/img/6976789.jpg",
+  "Pomegranate A-Line Dress": "/img/12941492.jpg",
+};
+
+export async function ensureProductImages() {
+  let n = 0;
+  for (const [name, img] of Object.entries(PRODUCT_IMAGES)) {
+    const r = await query(
+      `UPDATE products SET image = $1 WHERE name = $2 AND (image IS NULL OR image LIKE '/img/%')`,
+      [img, name]
+    );
+    n += r.rowCount || 0;
+  }
+  if (n) console.log(`  set product images on ${n} products`);
+}
+
 // Allow running directly:  node src/seed.js [--force]
 const isMain = process.argv[1] && process.argv[1].endsWith("seed.js");
 if (isMain) {
