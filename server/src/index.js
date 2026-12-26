@@ -16,6 +16,7 @@ import coupons from "./routes/coupons.js";
 import analytics from "./routes/analytics.js";
 import recommendations from "./routes/recommendations.js";
 import customers from "./routes/customers.js";
+import webhooks from "./routes/webhooks.js";
 import meta from "./routes/meta.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +24,10 @@ const PUBLIC_DIR = path.resolve(__dirname, "../../public");
 const PORT = process.env.PORT || 4000;
 
 const app = express();
+app.set("trust proxy", true); // correct https in redirect URLs behind Render's proxy
+
+// Stripe webhook needs the raw body, so mount it before the JSON parser.
+app.use("/api/webhooks", webhooks);
 app.use(express.json());
 
 // ---- API ----
@@ -59,7 +64,7 @@ async function start() {
   await ensureAdmin();
   app.listen(PORT, () => {
     console.log(`\n  ➜  Store + API ready at http://localhost:${PORT}`);
-    console.log(`  ➜  Payments: ${paymentProvider()} (stubbed)\n`);
+    console.log(`  ➜  Payments: ${paymentProvider()}${paymentProvider() === "mock" ? " (demo — no real charges)" : " (live gateway)"}\n`);
   });
 }
 

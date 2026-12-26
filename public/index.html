@@ -937,6 +937,7 @@ async function placeOrder() {
     });
     appliedCoupon = null;
     cart = {}; saveCart();
+    if (order.checkoutUrl) { window.location.href = order.checkoutUrl; return; } // redirect to Stripe
     await Promise.all([loadProducts(), loadNotifications()]);
     renderCart();
     showConfirm(order, name);
@@ -1524,9 +1525,27 @@ async function boot() {
   renderFilters(); renderProducts(); renderCart(); renderNotif();
   await Promise.all([loadProducts(), loadNotifications(), loadMe()]);
   initSSE();
+  await handlePaymentReturn();
   const h = (location.hash || "").replace("#", "");
   if (["shop", "track"].includes(h)) switchView(h);
   else if (h === "admin" && isAdmin()) switchView("admin");
+}
+async function handlePaymentReturn() {
+  const u = new URL(location.href);
+  const paid = u.searchParams.get("paid");
+  const sid = u.searchParams.get("session_id");
+  const canceled = u.searchParams.get("canceled");
+  if (paid) {
+    try { if (sid) await apiReq("GET", "/checkout/verify?session_id=" + encodeURIComponent(sid)); } catch (e) { /* webhook may confirm */ }
+    cart = {}; saveCart(); renderCart(); syncCartBadge();
+    history.replaceState({}, "", location.pathname);
+    toast("Payment received — thank you!");
+    switchView("track"); document.getElementById("trackInput").value = paid; doTrack();
+    loadNotifications();
+  } else if (canceled) {
+    history.replaceState({}, "", location.pathname);
+    toast("Payment canceled — your order is awaiting payment.");
+  }
 }
 boot();
 </script>

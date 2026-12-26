@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { withTx } from "../db.js";
+import { withTx, query } from "../db.js";
 import { broadcast } from "../events.js";
 import { pushNotification } from "../notify.js";
 import { shippingFor } from "../constants.js";
-import { charge } from "../payment.js";
+import { charge, paymentProvider, createCheckoutSession, retrieveSession } from "../payment.js";
 import { evaluateCoupon } from "../coupons-logic.js";
 import { authOptional } from "../auth.js";
 
@@ -83,7 +83,9 @@ router.post("/", authOptional, async (req, res, next) => {
       const id = genOrderId();
       const eta = new Date(Date.now() + 5 * 86400000);
 
-      const payment = await charge({ amount: total, order: { id } });
+      const payment = paymentProvider() === "stripe"
+        ? { status: "pending", ref: "", provider: "stripe" }
+        : await charge();
 
       await client.query(
         `INSERT INTO orders
@@ -121,6 +123,27 @@ router.post("/", authOptional, async (req, res, next) => {
     broadcast("products:changed", {});
     broadcast("orders:changed", { id: result.id });
 
+    // For Stripe, create a hosted Checkout Session and return its URL to redirect to.
+    let checkoutUrl = null;
+    if (result.payment.provider === "stripe") {
+      try {
+        const base = `${req.protocol}://${req.get("host")}`;
+        const session = await createCheckoutSession({
+          order: { id: result.id },
+          lineItems: result.lineItems,
+          discount: result.discount,
+          shipping: result.shipping,
+          successUrl: `${base}/?paid=${result.id}&session_id={CHECKOUT_SESSION_ID}`,
+          cancelUrl: `${base}/?canceled=1`,
+        });
+        await query("UPDATE orders SET payment_ref = $1 WHERE id = $2", [session.id, result.id]);
+        checkoutUrl = session.url;
+      } catch (err) {
+        console.error("Stripe session error:", err.message);
+        return res.status(502).json({ error: "Could not start payment. " + err.message });
+      }
+    }
+
     res.status(201).json({
       id: result.id,
       subtotal: result.subtotal,
@@ -132,11 +155,28 @@ router.post("/", authOptional, async (req, res, next) => {
       paymentStatus: result.payment.status,
       paymentRef: result.payment.ref,
       provider: result.payment.provider,
+      checkoutUrl,
     });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
     next(e);
   }
+});
+
+// GET /api/checkout/verify?session_id=...  (confirm a Stripe payment on return)
+router.get("/verify", async (req, res, next) => {
+  try {
+    const sid = String(req.query.session_id || "");
+    if (!sid) return res.status(400).json({ error: "session_id required" });
+    const session = await retrieveSession(sid);
+    const orderId = session.metadata?.order_id || session.client_reference_id || null;
+    const paid = session.payment_status === "paid";
+    if (paid && orderId) {
+      const { rows } = await query("UPDATE orders SET payment_status = 'paid' WHERE id = $1 AND payment_status <> 'paid' RETURNING id", [orderId]);
+      if (rows.length) await pushNotification("order", `Payment received for ${orderId}.`, orderId);
+    }
+    res.json({ orderId, paid });
+  } catch (e) { next(e); }
 });
 
 export default router;

@@ -62,10 +62,29 @@ That's it — share your store URL and anyone can register and buy.
 | `PAYMENT_PROVIDER` | `mock`, `stripe`, or `razorpay` | `mock` |
 | `DATABASE_SSL` | set `true` if your host needs SSL and the URL omits `sslmode=require` | off |
 
-## Going beyond a demo
+## Payments (Stripe)
 
-The checkout uses a **mock** payment provider (no real money). To take real
-payments you need a registered business and gateway KYC; then set
-`PAYMENT_PROVIDER` and the keys and complete the SDK call in
-`server/src/payment.js`. Courier automation (Shiprocket), WhatsApp notifications,
-and mobile apps are separate integrations that each require their own accounts.
+The checkout uses a **mock** provider by default (no real money). To take **real
+payments** via Stripe Checkout — customers pay on Stripe's hosted page, no card
+details touch your site:
+
+1. Create a free account at **https://stripe.com**.
+2. Dashboard → **Developers → API keys** → copy the **Secret key** (`sk_test_...`).
+3. On Render → **ancient-herbs** service → **Environment**, add and save:
+   - `PAYMENT_PROVIDER` = `stripe`
+   - `STRIPE_SECRET_KEY` = your secret key
+4. Test on the live site: Checkout sends you to Stripe; pay with test card
+   **4242 4242 4242 4242**, any future expiry, any CVC. You return to the store
+   and the order shows **paid**.
+5. Recommended for reliability: **Developers → Webhooks → Add endpoint** at
+   `https://<your-app>.onrender.com/api/webhooks/stripe` for event
+   `checkout.session.completed`, and put its signing secret (`whsec_...`) in a
+   `STRIPE_WEBHOOK_SECRET` env var.
+
+Amounts are charged in **AED**. To go live (real money), activate your Stripe
+account (business/KYC) and use the live `sk_live_...` key.
+
+## Other integrations
+
+Courier automation (Shiprocket), WhatsApp notifications, and mobile apps are
+separate integrations that each require their own accounts.
